@@ -34,6 +34,20 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
 #login button{width:100%;font-size:19px;font-weight:700;padding:12px;border:0;border-radius:12px;background:#5b3a8c;color:#fff}
 #lerr{color:#c62828;margin-top:8px}
 .help li{margin:3px 0} .help code{background:#ece4f7;border-radius:5px;padding:0 4px}
+.padrow{display:flex;gap:8px;margin-top:6px}
+#pad{flex:1;height:230px;background:#fff;border:3px dashed #9b84c4;border-radius:14px;touch-action:none;display:flex;align-items:center;justify-content:center;
+  text-align:center;color:#9b84c4;font-size:15px;padding:10px;user-select:none;-webkit-user-select:none}
+#pad.act{border-color:#e03c28;background:#fff6f4}
+#sbar{width:64px;height:230px;background:linear-gradient(#ece4f7,#fff,#ece4f7);border:3px solid #9b84c4;border-radius:14px;touch-action:none;display:flex;
+  align-items:center;justify-content:center;writing-mode:vertical-rl;color:#5b3a8c;font-weight:700;user-select:none;-webkit-user-select:none}
+.h .del{margin-left:6px;border-color:#9b9b9b;color:#666}
+.h .del.arm{background:#c62828;border-color:#c62828;color:#fff}
+.undo{color:#5b3a8c;text-decoration:underline;margin-left:8px;cursor:pointer}
+.wk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;font-size:16px}
+.wk input[type=text]{flex:1;min-width:120px;font-size:17px;padding:5px 8px;border:2px solid #b9a5d6;border-radius:8px}
+.wk label{display:flex;align-items:center;gap:4px}
+#pz{font-size:16px;font-weight:700;border:2px solid #8a4b00;background:#fff;color:#8a4b00;border-radius:9px;padding:6px 12px}
+#pz.on{background:#8a4b00;color:#fff}
 </style></head><body>
 <header><b>📱 報告遙控</b><span id="st"></span><button id="out" hidden>登出</button></header>
 <div class="wrap">
@@ -53,23 +67,33 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
     <button data-c="scroll" data-d="-1">⇞ 往上捲</button><button data-c="scroll" data-d="1">⇟ 往下捲</button>
     <button data-c="zoom" data-d="-1">A− 字小</button><button data-c="zoom" data-d="1">A＋ 字大</button>
   </div>
-  <div class="h">🎙 語音指令<select id="vl"><option value="zh-TW">中文</option><option value="en-US">English</option></select></div>
-  <button id="vc" class="big">🎙 開始聽指令</button>
-  <div id="vcs"></div>
+  <div class="card"><div class="h">🖱 觸控板（螢幕上會出現紅點）</div>
+    <div class="padrow"><div id="pad">手指滑動＝移動紅點<br>點一下＝點那個位置</div><div id="sbar">⇕ 上下拉＝捲動</div></div></div>
   <div class="card">
-    <div class="h">📝 這一行的備忘<button id="dict">🎤 口述</button></div>
+    <div class="h">🎙 語音指令<select id="vl"><option value="zh-TW">中文</option><option value="en-US">English</option></select></div>
+    <div class="wk"><label><input type="checkbox" id="wkon" checked> 先叫名字才執行</label><input type="text" id="wk" placeholder="名字，例如：電腦"></div>
+    <button id="vc" class="big">🎙 開始聽指令</button>
+    <div class="wk"><button id="pz" type="button">⏸ 暫停（同事發言時）</button><span id="vcs"></span></div>
+  </div>
+  <div class="card">
+    <div class="h">📝 這一行的備忘<button id="dict">🎤 口述</button><button class="del" data-t="note" type="button">🗑</button></div>
     <textarea id="note" placeholder="同事的意見打在這裡，電腦畫面那一行會同步出現。也可以按 🎤 口述，或用手機鍵盤的麥克風。"></textarea>
     <div class="ns" id="ns"></div>
   </div>
   <details id="lst"><summary>📋 這一份的每一行（點一下，螢幕跳過去）</summary><div id="lines"></div></details>
-  <details><summary>🗒 這一份的「其他」備忘</summary><textarea id="gen" placeholder="整份的意見、或還不知道放哪一行的"></textarea><div class="ns" id="gs"></div></details>
+  <details><summary>🗒 這一份的「其他」備忘</summary><div class="h"><button class="del" data-t="gen" type="button">🗑 刪除</button></div><textarea id="gen" placeholder="整份的意見、或還不知道放哪一行的"></textarea><div class="ns" id="gs"></div></details>
   <details class="help"><summary>❓ 語音指令怎麼說</summary><ul>
+    <li>勾「先叫名字才執行」時，每個指令前先叫名字，例如 <code>電腦，下一行</code>；一口氣講 <code>電腦 下一行 打開依據</code> 也可以。其他話都不理。</li>
+    <li>辨識常把名字聽成同音字：名字欄可以填好幾個，用逗號隔開（例：<code>電腦,店老</code>）。下面會顯示它聽到什麼，照著補。</li>
     <li><code>下一行</code> <code>上一行</code>（next line / previous line）</li>
+    <li><code>下</code> <code>上</code> <code>往下</code> <code>往上</code>：捲動（只有叫名字模式才收單字「上／下」）</li>
+    <li><code>點一下</code>（click）：點紅點的位置</li>
+    <li><code>暫停</code> <code>繼續</code>（pause / resume）；<code>刪除備忘</code>（delete note，可復原）</li>
     <li><code>下一項</code> <code>上一項</code>：下一個／上一個修訂（next / previous）</li>
     <li><code>A2-1</code>、<code>B3</code>：跳到那一個修訂</li>
     <li><code>子宮頸</code> <code>直腸</code> <code>食道</code> <code>胃</code> <code>攝護腺</code> <code>非小細胞</code> <code>小細胞</code> <code>頭頸</code> <code>鼻咽</code> <code>乳癌</code>：換一份；<code>下一份</code> <code>上一份</code></li>
     <li><code>依據</code>（reference）開 NCCN；<code>關閉</code>（close）；<code>大圖</code>（full page）</li>
-    <li><code>往下捲</code> <code>往上捲</code>；<code>放大</code> <code>縮小</code></li>
+    <li><code>放大</code> <code>縮小</code>；<code>回到最上面</code></li>
     <li><code>備忘 ……</code>（note ……）：後面講的話記到這一行的備忘</li>
   </ul></details>
 </main>
@@ -202,41 +226,76 @@ $("#dict").onclick = () => {
   const base = ta.value, sep = base && !/\s$/.test(base) ? (r.lang === "zh-TW" ? "，" : " ") : ""; let fin = "";
   r.onresult = ev => { let tmp = ""; for (let i = ev.resultIndex; i < ev.results.length; i++) { const x = ev.results[i]; if (x.isFinal) fin += x[0].transcript; else tmp += x[0].transcript; }
     ta.value = base + sep + fin + tmp; saveNote(ta, $("#ns")); };
-  r.onerror = ev => { $("#ns").textContent = ev.error === "not-allowed" ? "麥克風被擋：請在瀏覽器允許麥克風" : "語音錯誤：" + ev.error; };
+  r.onerror = ev => { $("#ns").textContent = ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "麥克風被擋：請改用 Chrome 開這一頁並允許麥克風，或用鍵盤上的麥克風鍵" : "語音錯誤：" + ev.error;
+    dictR = null; $("#dict").classList.remove("on"); $("#dict").textContent = "🎤 口述"; };
   r.onend = () => { dictR = null; $("#dict").classList.remove("on"); $("#dict").textContent = "🎤 口述"; ta.value = base + (fin ? sep + fin : ""); saveNote(ta, $("#ns")); };
   try { r.start(); dictR = r; $("#dict").classList.add("on"); $("#dict").textContent = "⏹ 停止"; } catch(e){}
 };
-const PW = [["nsclc", /非小細胞|non[- ]?small|nsclc/i], ["sclc", /小細胞|small cell|sclc/i], ["cervical", /子宮頸|cervi/i], ["rectal", /直腸|rect/i],
-  ["esophagus", /食道|esophag/i], ["gastric", /胃|gastric|stomach/i], ["prostate", /攝護腺|前列腺|prostat/i], ["npc", /鼻咽|npc|nasophar/i],
-  ["hn", /頭頸|head (and|&) neck/i], ["breast", /乳癌|乳房|breast/i]];
+// ---- voice commands: listen all the time, act only on keywords (and, if set, only right after the name)
+const PROTO_RE = [["nsclc", "非小細胞|non[- ]?small|nsclc"], ["sclc", "小細胞|small cell|sclc"], ["cervical", "子宮頸|cervi\\w*"], ["rectal", "直腸|rect\\w*"],
+  ["esophagus", "食道|esophag\\w*"], ["gastric", "胃癌|gastric|stomach"], ["prostate", "攝護腺|前列腺|prostat\\w*"], ["npc", "鼻咽|nasophar\\w*|npc"],
+  ["hn", "頭頸|head (?:and|&) neck"], ["breast", "乳癌|乳房|breast"]];
+const RULES = [   // [pattern, action, label, wake-only]
+  ["下一份|next protocol", {op: "protoStep", d: 1}, "下一份"], ["上一份|previous protocol", {op: "protoStep", d: -1}, "上一份"],
+  ["下一行|下行|next line", {op: "line", d: 1}, "下一行"], ["上一行|上行|previous line", {op: "line", d: -1}, "上一行"],
+  ["下一項|下一個|下一條|next item|next change|next", {op: "item", d: 1}, "下一項"], ["上一項|上一個|上一條|previous item|previous|go back", {op: "item", d: -1}, "上一項"],
+  ["往下捲|向下捲|往下|向下|scroll down", {op: "scroll", d: 1}, "往下捲"], ["往上捲|向上捲|往上|向上|scroll up", {op: "scroll", d: -1}, "往上捲"],
+  ["下(?![一行面午])|down", {op: "scroll", d: 1}, "往下捲", 1], ["上(?![一行面午])|up", {op: "scroll", d: -1}, "往上捲", 1],
+  ["點一下|點擊|按一下|click", {op: "clickHere"}, "點一下"],
+  ["打開依據|開依據|打開 ?nccn|依據|參考|nccn|reference|open", {op: "ref"}, "開 NCCN 依據"], ["關閉|關掉|收起|close", {op: "close"}, "關閉"],
+  ["大圖|全頁|整頁|full page", {op: "img"}, "整頁大圖"], ["放大|字大|bigger|zoom in|larger", {op: "zoom", d: 1}, "字放大"],
+  ["縮小|字小|smaller|zoom out", {op: "zoom", d: -1}, "字縮小"], ["回到最上面|最上面|back to top", {op: "top"}, "回到最上面"],
+  ["刪除備忘|刪掉備忘|delete (?:the )?note", {op: "delNote"}, "刪除這一行的備忘"],
+  ["暫停|pause", {op: "pause"}, "暫停"], ["繼續|resume", {op: "resume"}, "繼續"]];
+PROTO_RE.forEach(([k, re]) => RULES.push([re, {op: "proto", proto: k}, "換到 " + PROTOS.find(x => x[0] === k)[1]]));
 function label(t){
   const m = t.replace(/[\s，,.。]/g, "").toUpperCase().match(/([AB])(\d)(?:[-－—_之的槓杠]?(\d{1,2}))?/);
   if (!m) return null;
   const a = m[1] + m[2] + (m[3] ? "-" + m[3] : ""), b = m[1] + m[2] + (m[3] || "");
   if (labels.has(a)) return a; if (labels.has(b)) return b;
-  return m[3] && !/[-－—_之的槓杠]/.test(t) && +(m[2] + m[3]) <= 15 ? b : a;   // "A21" with no list: A2-1 (no protocol has 21 items)
+  return m[3] && !/[-－—_之的槓杠]/.test(t) && +(m[2] + m[3]) <= 15 ? b : a;
 }
-function parse(raw){
-  const t = raw.trim(), lo = t.toLowerCase();
-  let m = t.match(/^(?:備忘|記下|記錄|筆記|note)[\s:：,，]*(.+)$/i);
-  if (m) return {note: m[1]};
-  if (/下一份|next protocol/.test(lo)) return {c: {op: "protoStep", d: 1}, say: "下一份"};
-  if (/上一份|previous protocol/.test(lo)) return {c: {op: "protoStep", d: -1}, say: "上一份"};
-  if (/下一行|下行|next line|line down/.test(lo)) return {c: {op: "line", d: 1}, say: "下一行"};
-  if (/上一行|上行|previous line|line up/.test(lo)) return {c: {op: "line", d: -1}, say: "上一行"};
-  if (/往下捲|下捲|scroll down/.test(lo)) return {c: {op: "scroll", d: 1}, say: "往下捲"};
-  if (/往上捲|上捲|scroll up/.test(lo)) return {c: {op: "scroll", d: -1}, say: "往上捲"};
-  if (/下一項|下一個|下一條|^next|^go next/.test(lo)) return {c: {op: "item", d: 1}, say: "下一項"};
-  if (/上一項|上一個|上一條|^previous|^back/.test(lo)) return {c: {op: "item", d: -1}, say: "上一項"};
-  if (/依據|參考|nccn|reference|open/.test(lo)) return {c: {op: "ref"}, say: "開 NCCN 依據"};
-  if (/關閉|關掉|收起|close/.test(lo)) return {c: {op: "close"}, say: "關閉"};
-  if (/大圖|全頁|整頁|full page|image/.test(lo)) return {c: {op: "img"}, say: "整頁大圖"};
-  if (/放大|字大|bigger|zoom in|larger/.test(lo)) return {c: {op: "zoom", d: 1}, say: "字放大"};
-  if (/縮小|字小|smaller|zoom out/.test(lo)) return {c: {op: "zoom", d: -1}, say: "字縮小"};
-  if (/回到最上|最上面|top/.test(lo)) return {c: {op: "top"}, say: "回到最上面"};
-  const l = label(t); if (l) return {c: {op: "label", label: l}, say: "跳到 " + l};
-  for (const [k, re] of PW) if (re.test(t)) { const p = PROTOS.find(x => x[0] === k); return {c: {op: "proto", proto: k}, say: "換到 " + p[1]}; }
-  return null;
+function wakeNames(){ return ($("#wk").value || "電腦,computer").split(/[,，、\s]+/).map(x => x.trim()).filter(Boolean); }
+function esc(x){ return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+function scan(raw){                       // -> [{act, say}] in the order spoken
+  const t = raw.toLowerCase(), wake = $("#wkon").checked, hits = [];
+  const tn = t.replace(/刪除備忘|刪掉備忘|delete (?:the )?note/gi, x => "#".repeat(x.length));   // "delete note" is not "note ..."
+  let m = tn.match(/(?:備忘|記下|記錄|筆記|note)[\s:：,，]*(.+)$/i), noteAt = m ? m.index : -1;
+  const body = noteAt >= 0 ? t.slice(0, noteAt) : t;
+  RULES.forEach(([re, act, say, wakeOnly]) => { if (wakeOnly && !wake) return;
+    const R = new RegExp(re, "gi"); let x; while ((x = R.exec(body))) { hits.push({pos: x.index, end: x.index + x[0].length, act: act, say: say}); if (!x[0].length) R.lastIndex++; } });
+  const R2 = /([ab])\s*(\d)(?:\s*[-－—_之的槓杠]?\s*(\d{1,2}))?/gi; let y;
+  while ((y = R2.exec(body))) { const l = label(y[0]); if (l) hits.push({pos: y.index, end: y.index + y[0].length, act: {op: "label", label: l}, say: "跳到 " + l}); }
+  if (noteAt >= 0) hits.push({pos: noteAt, end: t.length, act: {op: "note"}, say: "記到備忘", text: raw.slice(raw.length - (t.length - noteAt)).replace(/^(?:備忘|記下|記錄|筆記|note)[\s:：,，]*/i, "")});
+  hits.sort((a, b) => a.pos - b.pos || (b.end - b.pos) - (a.end - a.pos));
+  const keep = []; let lastEnd = -1;
+  hits.forEach(h => { if (h.pos >= lastEnd) { keep.push(h); lastEnd = h.end; } });   // drop overlaps (the longer one at a spot wins)
+  if (!wake) return keep;
+  const W = []; wakeNames().forEach(n => { const R = new RegExp(esc(n.toLowerCase()), "g"); let z; while ((z = R.exec(t))) W.push(z.index + z[0].length); });
+  W.sort((a, b) => a - b);
+  const ok = []; let anchor = null;
+  keep.forEach(h => { const w = W.filter(e => e <= h.pos + 1).pop();
+    const gap = s => t.slice(s, h.pos).replace(/[\s，,。.、！!？?]|然後|接著|再來|幫我|請|再|and|then|please/g, "").length;
+    if (w !== undefined && gap(w) <= 2) { ok.push(h); anchor = h.end; }
+    else if (anchor !== null && gap(anchor) <= 2) { ok.push(h); anchor = h.end; }
+    else anchor = null; });
+  return ok;
+}
+let paused = false;
+function setPause(v){ paused = v; $("#pz").classList.toggle("on", v); $("#pz").textContent = v ? "▶ 繼續聽指令" : "⏸ 暫停（同事發言時）"; }
+$("#pz").onclick = () => setPause(!paused);
+$("#wk").value = LS.getItem("rtremote_wk") || "電腦,computer"; $("#wk").onchange = () => LS.setItem("rtremote_wk", $("#wk").value);
+$("#wkon").checked = LS.getItem("rtremote_wkon") !== "0"; $("#wkon").onchange = () => LS.setItem("rtremote_wkon", $("#wkon").checked ? "1" : "0");
+function run(h, heard){
+  const a = h.act;
+  if (a.op === "resume") { setPause(false); return "繼續"; }
+  if (paused) return null;
+  if (a.op === "pause") { setPause(true); return "暫停"; }
+  if (a.op === "note") { const ta = $("#note"); if (ta.disabled || !h.text.trim()) return "⚠ 還沒選行，備忘沒地方放";
+    ta.value = ta.value + (ta.value && !/\s$/.test(ta.value) ? ($("#vl").value === "zh-TW" ? "，" : " ") : "") + h.text.trim(); saveNote(ta, $("#ns")); return "記到備忘：" + h.text.trim(); }
+  if (a.op === "delNote") { delNote("note", true); return "刪除這一行的備忘（下面可以復原）"; }
+  if (a.op === "clickHere") { tapClick(); return "點一下"; }
+  send(Object.assign({}, a)); return h.say;
 }
 let vcR = null, vcOn = false;
 function vcStop(){ vcOn = false; if (vcR) try { vcR.stop(); } catch(e){} vcR = null; $("#vc").classList.remove("on"); $("#vc").textContent = "🎙 開始聽指令"; }
@@ -244,13 +303,11 @@ function vcStart(){
   const r = new SR(); r.lang = $("#vl").value; r.continuous = true; r.interimResults = true;
   r.onresult = ev => { for (let i = ev.resultIndex; i < ev.results.length; i++) { const x = ev.results[i], tx = x[0].transcript;
       if (!x.isFinal) { $("#vcs").textContent = "… " + tx; continue; }
-      const p = parse(tx);
-      if (!p) { $("#vcs").textContent = "？聽不懂：「" + tx.trim() + "」"; continue; }
-      if (p.note) { const ta = $("#note"); if (ta.disabled) { $("#vcs").textContent = "⚠ 還沒選行，備忘沒地方放"; continue; }
-        ta.value = ta.value + (ta.value && !/\s$/.test(ta.value) ? (r.lang === "zh-TW" ? "，" : " ") : "") + p.note; saveNote(ta, $("#ns")); $("#vcs").textContent = "✓ 記到備忘：" + p.note; continue; }
-      send(p.c, p.say + "（" + tx.trim() + "）"); } };
-  r.onerror = ev => { if (ev.error === "not-allowed") { $("#vcs").textContent = "麥克風被擋：請在瀏覽器允許麥克風"; vcStop(); } };
-  r.onend = () => { if (vcOn) { try { r.start(); } catch(e){ vcStop(); } } };
+      const hs = scan(tx), done = hs.map(h => run(h, tx)).filter(Boolean);
+      $("#vcs").textContent = done.length ? "✓ " + done.join("、") + "　（聽到：" + tx.trim() + "）" : (paused ? "⏸ 暫停中（聽到：" + tx.trim() + "）" : "（略過：" + tx.trim() + "）");
+      if (done.length && navigator.vibrate) navigator.vibrate(40); } };
+  r.onerror = ev => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { $("#vcs").textContent = "麥克風被擋：請改用 Chrome 開這一頁並允許麥克風"; vcStop(); } };
+  r.onend = () => { if (vcOn) { try { r.start(); } catch(e){ setTimeout(() => { if (vcOn) vcStart(); }, 300); } } };
   try { r.start(); vcR = r; } catch(e){ vcStop(); }
 }
 $("#vc").onclick = () => {
@@ -259,6 +316,38 @@ $("#vc").onclick = () => {
   if (dictR) dictR.stop();
   vcOn = true; $("#vc").classList.add("on"); $("#vc").textContent = "⏹ 停止聽指令"; $("#vcs").textContent = "聆聽中…"; vcStart();
 };
+// ---- delete a note (two taps; undo for 15 s)
+function delNote(which, now){
+  const ta = which === "gen" ? $("#gen") : $("#note"), ns = which === "gen" ? $("#gs") : $("#ns");
+  if (ta.disabled || !ta.value.trim()) { ns.textContent = "這一格是空的"; return; }
+  const old = ta.value; ta.value = ""; saveNote(ta, ns);
+  setTimeout(() => { ns.innerHTML = "已刪除<span class=\"undo\">復原</span>"; ns.querySelector(".undo").onclick = () => { ta.value = old; saveNote(ta, ns); }; }, 700);
+}
+document.querySelectorAll(".h .del").forEach(b => { let armT = null;
+  b.onclick = () => { if (!b.classList.contains("arm")) { b.classList.add("arm"); b.dataset.txt = b.textContent; b.textContent = "確定刪除？";
+      armT = setTimeout(() => { b.classList.remove("arm"); b.textContent = b.dataset.txt; }, 3000); return; }
+    clearTimeout(armT); b.classList.remove("arm"); b.textContent = b.dataset.txt; delNote(b.dataset.t); }; });
+// ---- touchpad: drag = move the red pointer on the screen, tap = click there; the strip scrolls
+const sid = Math.random().toString(36).slice(2, 9);
+let PX = 0, PY = 0, PS = 0, inflight = false, pend = false;
+async function sendPtr(){
+  if (inflight) { pend = true; return; } inflight = true;
+  try { await api("PUT", "ptr", {X: Math.round(PX), Y: Math.round(PY), S: Math.round(PS), sid: sid}); } catch(e){}
+  inflight = false; if (pend) { pend = false; sendPtr(); }
+}
+function tapClick(){ send({op: "click", X: Math.round(PX), Y: Math.round(PY), S: Math.round(PS), sid: sid}); if (navigator.vibrate) navigator.vibrate(25); }
+(function(){
+  const pad = $("#pad"); let last = null, moved = 0, t0 = 0;
+  pad.addEventListener("pointerdown", e => { pad.setPointerCapture(e.pointerId); last = [e.clientX, e.clientY]; moved = 0; t0 = Date.now(); pad.classList.add("act"); });
+  pad.addEventListener("pointermove", e => { if (!last) return; const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY];
+    const v = Math.hypot(dx, dy), g = 2.2 + Math.min(v, 30) / 8; moved += v; PX += dx * g; PY += dy * g; sendPtr(); });
+  const up = () => { if (!last) return; last = null; pad.classList.remove("act"); if (moved < 10 && Date.now() - t0 < 350) tapClick(); };
+  pad.addEventListener("pointerup", up); pad.addEventListener("pointercancel", () => { last = null; pad.classList.remove("act"); });
+  const sb = $("#sbar"); let sl = null;
+  sb.addEventListener("pointerdown", e => { sb.setPointerCapture(e.pointerId); sl = e.clientY; });
+  sb.addEventListener("pointermove", e => { if (sl === null) return; PS += (e.clientY - sl) * 4; sl = e.clientY; sendPtr(); });
+  sb.addEventListener("pointerup", () => { sl = null; }); sb.addEventListener("pointercancel", () => { sl = null; });
+})();
 // keep the phone screen awake while this page is open
 let wl = null; async function wake(){ try { if (navigator.wakeLock && document.visibilityState === "visible") wl = await navigator.wakeLock.request("screen"); } catch(e){} }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { wake(); if (rt) { token().then(listenLive).catch(() => {}); } } });
