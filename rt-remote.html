@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex">
 <title>報告遙控｜2026 放療指引修訂</title>
 <style>
-*{box-sizing:border-box}
+*{box-sizing:border-box} [hidden]{display:none !important}
 body{margin:0;background:#f6f1e4;color:#2a1d40;font:17px/1.45 -apple-system,"PingFang TC","Microsoft JhengHei","Segoe UI",sans-serif;padding-bottom:40px}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#5b3a8c;color:#fff}
 header b{font-size:19px} #st{font-size:14px;opacity:.9;flex:1} header button{background:none;border:1px solid #fff;color:#fff;border-radius:8px;padding:3px 10px;font-size:14px}
@@ -48,6 +48,12 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
 .wk label{display:flex;align-items:center;gap:4px}
 #pz{font-size:16px;font-weight:700;border:2px solid #8a4b00;background:#fff;color:#8a4b00;border-radius:9px;padding:6px 12px}
 #pz.on{background:#8a4b00;color:#fff}
+.wk select,#mode{font-size:17px;padding:5px 8px;border:2px solid #b9a5d6;border-radius:8px;background:#fff;color:#3d2466;font-weight:700}
+.wk input[type=password]{flex:1;min-width:120px;font-size:17px;padding:5px 8px;border:2px solid #b9a5d6;border-radius:8px}
+.sm{font-size:16px;font-weight:700;border:2px solid #5b3a8c;background:#fff;color:#5b3a8c;border-radius:9px;padding:6px 12px}
+#ptt{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:26px 6px;font-size:21px}
+#ptt.on{background:#c62828;border-color:#c62828;color:#fff}
+#aska{white-space:pre-wrap;font-size:17px;margin-top:6px} #asks a{color:#5b3a8c;word-break:break-all}
 </style></head><body>
 <header><b>📱 報告遙控</b><span id="st"></span><button id="out" hidden>登出</button></header>
 <div class="wrap">
@@ -71,10 +77,25 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
     <div class="padrow"><div id="pad">手指滑動＝移動紅點<br>點一下＝點那個位置</div><div id="sbar">⇕ 上下拉＝捲動</div></div></div>
   <div class="card">
     <div class="h">🎙 語音指令<select id="vl"><option value="zh-TW">中文</option><option value="en-US">English</option></select></div>
-    <div class="wk"><label><input type="checkbox" id="wkon" checked> 先叫名字才執行</label><input type="text" id="wk" placeholder="名字，例如：電腦"></div>
-    <button id="vc" class="big">🎙 開始聽指令</button>
+    <div class="wk">模式<select id="mode"><option value="ptt">按住說話（現場用）</option><option value="wake">免持＋叫名字</option><option value="all">免持＋不用叫名字</option></select></div>
+    <div class="wk" id="wkrow">名字<input type="text" id="wk" placeholder="例如：Brian,布萊恩"></div>
+    <button id="ptt" class="big" type="button">🎙 按住說話，說完放開</button>
+    <button id="vc" class="big" type="button">🎙 開始聽指令</button>
     <div class="wk"><button id="pz" type="button">⏸ 暫停（同事發言時）</button><span id="vcs"></span></div>
+    <div class="ns" id="aist"></div>
   </div>
+  <div class="card">
+    <div class="h">🔎 Claude 查詢（答案也會出現在螢幕右下角）<button id="askx" type="button">✕ 螢幕收起</button></div>
+    <div class="wk"><input type="text" id="askin" placeholder="打字問，或用語音說「Brian，查一下……」"><button id="askgo" class="sm" type="button">查</button></div>
+    <div id="askq" class="ns"></div><div id="aska"></div><div id="asks" class="ns"></div>
+  </div>
+  <details id="aiset"><summary>🤖 Claude 設定（自然語言＋上網查詢）</summary>
+    <div class="wk"><label><input type="checkbox" id="aion" checked> 用 Claude 理解我說的話（關掉＝只認固定關鍵字）</label></div>
+    <div class="wk">API 金鑰<input type="password" id="ak" placeholder="sk-ant-…（只存在這支手機）" autocomplete="off"></div>
+    <div class="wk">模型<select id="am"><option value="claude-opus-5-5">Opus 5.5（最準，預設）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較快）</option><option value="claude-haiku-5-5">Haiku 5.5（最快、最便宜）</option></select></div>
+    <div class="wk"><button id="aktest" class="sm" type="button">測試</button><button id="akdel" class="sm" type="button">清除金鑰</button></div>
+    <div class="ns" id="aks"></div>
+  </details>
   <div class="card">
     <div class="h">📝 這一行的備忘<button id="dict">🎤 口述</button><button class="del" data-t="note" type="button">🗑</button></div>
     <textarea id="note" placeholder="同事的意見打在這裡，電腦畫面那一行會同步出現。也可以按 🎤 口述，或用手機鍵盤的麥克風。"></textarea>
@@ -83,8 +104,10 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
   <details id="lst"><summary>📋 這一份的每一行（點一下，螢幕跳過去）</summary><div id="lines"></div></details>
   <details><summary>🗒 這一份的「其他」備忘</summary><div class="h"><button class="del" data-t="gen" type="button">🗑 刪除</button></div><textarea id="gen" placeholder="整份的意見、或還不知道放哪一行的"></textarea><div class="ns" id="gs"></div></details>
   <details class="help"><summary>❓ 語音指令怎麼說</summary><ul>
-    <li>勾「先叫名字才執行」時，每個指令前先叫名字，例如 <code>電腦，下一行</code>；一口氣講 <code>電腦 下一行 打開依據</code> 也可以。其他話都不理。</li>
-    <li>辨識常把名字聽成同音字：名字欄可以填好幾個，用逗號隔開（例：<code>電腦,店老</code>）。下面會顯示它聽到什麼，照著補。</li>
+    <li><b>三種模式</b>：「按住說話」按著才收音，放開送出，不用叫名字；「免持＋叫名字」一直聽，只處理叫了名字的那句，例如 <code>Brian，往後翻一點然後打開依據</code>；「免持＋不用叫名字」每句都判斷，適合自己練習。</li>
+    <li><b>有設 Claude 金鑰時</b>，用自然的話講就好：<code>跳到乳癌 B5</code>、<code>把剛剛那條的依據打開</code>、<code>往下三行</code>、<code>記一下，同事說劑量要再確認</code>、<code>查一下 NCCN 子宮頸癌 brachy 的劑量建議</code>。</li>
+    <li><b>沒設金鑰、或 Claude 連不上時</b>，改用下面這些固定說法。</li>
+    <li>辨識常把名字聽成同音字：名字欄可以填好幾個，用逗號隔開（例：<code>Brian,布萊恩</code>）。下面會顯示它聽到什麼，照著補。</li>
     <li><code>下一行</code> <code>上一行</code>（next line / previous line）</li>
     <li><code>下</code> <code>上</code> <code>往下</code> <code>往上</code>：捲動（只有叫名字模式才收單字「上／下」）</li>
     <li><code>點一下</code>（click）：點紅點的位置</li>
@@ -255,10 +278,11 @@ function label(t){
   if (labels.has(a)) return a; if (labels.has(b)) return b;
   return m[3] && !/[-－—_之的槓杠]/.test(t) && +(m[2] + m[3]) <= 15 ? b : a;
 }
-function wakeNames(){ return ($("#wk").value || "電腦,computer").split(/[,，、\s]+/).map(x => x.trim()).filter(Boolean); }
+const WK_DEF = "Brian,布萊恩,布萊安,布蘭恩,布萊";
+function wakeNames(){ return ($("#wk").value || WK_DEF).split(/[,，、\s]+/).map(x => x.trim()).filter(Boolean); }
 function esc(x){ return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 function scan(raw){                       // -> [{act, say}] in the order spoken
-  const t = raw.toLowerCase(), wake = $("#wkon").checked, hits = [];
+  const t = raw.toLowerCase(), wake = $("#mode").value === "wake", hits = [];
   const tn = t.replace(/刪除備忘|刪掉備忘|delete (?:the )?note/gi, x => "#".repeat(x.length));   // "delete note" is not "note ..."
   let m = tn.match(/(?:備忘|記下|記錄|筆記|note)[\s:：,，]*(.+)$/i), noteAt = m ? m.index : -1;
   const body = noteAt >= 0 ? t.slice(0, noteAt) : t;
@@ -284,8 +308,11 @@ function scan(raw){                       // -> [{act, say}] in the order spoken
 let paused = false;
 function setPause(v){ paused = v; $("#pz").classList.toggle("on", v); $("#pz").textContent = v ? "▶ 繼續聽指令" : "⏸ 暫停（同事發言時）"; }
 $("#pz").onclick = () => setPause(!paused);
-$("#wk").value = LS.getItem("rtremote_wk") || "電腦,computer"; $("#wk").onchange = () => LS.setItem("rtremote_wk", $("#wk").value);
-$("#wkon").checked = LS.getItem("rtremote_wkon") !== "0"; $("#wkon").onchange = () => LS.setItem("rtremote_wkon", $("#wkon").checked ? "1" : "0");
+$("#wk").value = LS.getItem("rtremote_wk2") || WK_DEF; $("#wk").onchange = () => LS.setItem("rtremote_wk2", $("#wk").value);
+$("#mode").value = LS.getItem("rtremote_mode") || "ptt";
+function applyMode(){ const m = $("#mode").value; $("#ptt").hidden = m !== "ptt"; $("#vc").hidden = m === "ptt"; $("#wkrow").hidden = m !== "wake";
+  if (m === "ptt" && vcOn) vcStop(); }
+$("#mode").onchange = () => { LS.setItem("rtremote_mode", $("#mode").value); applyMode(); };
 function run(h, heard){
   const a = h.act;
   if (a.op === "resume") { setPause(false); return "繼續"; }
@@ -303,9 +330,7 @@ function vcStart(){
   const r = new SR(); r.lang = $("#vl").value; r.continuous = true; r.interimResults = true;
   r.onresult = ev => { for (let i = ev.resultIndex; i < ev.results.length; i++) { const x = ev.results[i], tx = x[0].transcript;
       if (!x.isFinal) { $("#vcs").textContent = "… " + tx; continue; }
-      const hs = scan(tx), done = hs.map(h => run(h, tx)).filter(Boolean);
-      $("#vcs").textContent = done.length ? "✓ " + done.join("、") + "　（聽到：" + tx.trim() + "）" : (paused ? "⏸ 暫停中（聽到：" + tx.trim() + "）" : "（略過：" + tx.trim() + "）");
-      if (done.length && navigator.vibrate) navigator.vibrate(40); } };
+      handle(tx); } };
   r.onerror = ev => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { $("#vcs").textContent = "麥克風被擋：請改用 Chrome 開這一頁並允許麥克風"; vcStop(); } };
   r.onend = () => { if (vcOn) { try { r.start(); } catch(e){ setTimeout(() => { if (vcOn) vcStart(); }, 300); } } };
   try { r.start(); vcR = r; } catch(e){ vcStop(); }
@@ -316,6 +341,194 @@ $("#vc").onclick = () => {
   if (dictR) dictR.stop();
   vcOn = true; $("#vc").classList.add("on"); $("#vc").textContent = "⏹ 停止聽指令"; $("#vcs").textContent = "聆聽中…"; vcStart();
 };
+// ---- one heard sentence -> Claude (natural language) or the fixed keywords
+function rulesRun(tx){
+  const hs = scan(tx), done = hs.map(h => run(h, tx)).filter(Boolean);
+  $("#vcs").textContent = done.length ? "✓ " + done.join("、") + "　（聽到：" + tx.trim() + "）" : (paused ? "⏸ 暫停中（聽到：" + tx.trim() + "）" : "（略過：" + tx.trim() + "）");
+  if (done.length && navigator.vibrate) navigator.vibrate(40);
+}
+function aiReady(){ return $("#aion").checked && !!LS.getItem("rtremote_ak"); }
+function wakeAt(t){ const lo = t.toLowerCase(); let best = -1;
+  wakeNames().forEach(n => { const i = lo.indexOf(n.toLowerCase()); if (i >= 0 && (best < 0 || i < best)) best = i; });
+  return best; }
+let aiChain = Promise.resolve();
+function handle(tx){
+  tx = (tx || "").trim(); if (!tx) return;
+  const mode = $("#mode").value;
+  if (!aiReady()) { rulesRun(tx); return; }
+  let body = tx;
+  if (mode === "wake") { const i = wakeAt(tx); if (i < 0) { $("#vcs").textContent = (paused ? "⏸ 暫停中" : "（沒叫名字，略過）") + "（聽到：" + tx + "）"; return; } body = tx.slice(i); }
+  const bare = body.replace(/[\s，,。.、！!？?]/g, "");
+  if (paused) { if (/繼續|resume/i.test(body) && bare.length <= 12) { setPause(false); $("#vcs").textContent = "✓ 繼續"; }
+    else $("#vcs").textContent = "⏸ 暫停中（聽到：" + tx + "）"; return; }
+  if (/暫停|pause/i.test(body) && bare.length <= 12) { setPause(true); $("#vcs").textContent = "✓ 暫停"; return; }
+  aiChain = aiChain.then(() => aiRun(body, tx));
+}
+// ---- Claude API (called straight from this page; the key stays on this phone)
+function aiKeyUi(){ const k = LS.getItem("rtremote_ak"); $("#ak").value = ""; $("#ak").placeholder = k ? "已存：…" + k.slice(-4) + "（要換就貼新的）" : "sk-ant-…（只存在這支手機）";
+  $("#aist").textContent = k ? ($("#aion").checked ? "🤖 Claude：" + $("#am").selectedOptions[0].textContent.split("（")[0] : "🤖 Claude 已關（只認固定關鍵字）") : "🤖 還沒設 Claude 金鑰：只認固定關鍵字（在下面「Claude 設定」貼金鑰）"; }
+$("#am").value = LS.getItem("rtremote_am") || "claude-opus-5-5";
+$("#am").onchange = () => { LS.setItem("rtremote_am", $("#am").value); aiKeyUi(); };
+$("#aion").checked = LS.getItem("rtremote_aion") !== "0";
+$("#aion").onchange = () => { LS.setItem("rtremote_aion", $("#aion").checked ? "1" : "0"); aiKeyUi(); };
+$("#ak").onchange = () => { const v = $("#ak").value.trim(); if (v) { LS.setItem("rtremote_ak", v); $("#aks").textContent = "已存在這支手機。按「測試」試試看。"; } aiKeyUi(); };
+$("#akdel").onclick = () => { LS.removeItem("rtremote_ak"); $("#aks").textContent = "金鑰已從這支手機清除"; aiKeyUi(); };
+let noFb = false;
+async function claude(body){
+  const key = LS.getItem("rtremote_ak"); if (!key) throw new Error("還沒設 API 金鑰");
+  const model = $("#am").value, h = {"content-type": "application/json", "x-api-key": key, "anthropic-version": "2026-10-21",
+    "anthropic-dangerous-direct-browser-access": "true"};
+  body = Object.assign({model: model}, body);
+  if (model !== "claude-haiku-5-5" && !noFb) { h["anthropic-beta"] = "server-side-fallback-2026-07-01"; body.fallbacks = "default"; }
+  const r = await fetch("https://api.anthropic.com/v1/messages", {method: "POST", headers: h, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const m = (j.error && j.error.message) || ("HTTP " + r.status);
+    if (r.status === 400 && body.fallbacks && /fallback|beta/i.test(m)) { const b2 = Object.assign({}, body); delete b2.fallbacks; delete b2.model; noFb = true; return claude(b2); }
+    throw new Error(r.status === 401 ? "金鑰不對或已失效" : r.status === 429 ? "太頻繁或額度用完：" + m : m); }
+  if (j.stop_reason === "refusal") throw new Error("Claude 拒絕回答這一句");
+  return j;
+}
+const textOf = j => (j.content || []).filter(b => b.type === "text").map(b => b.text).join("");
+const OPS = ["line", "item", "scroll", "protoStep", "proto", "label", "go", "ref", "close", "img", "zoom", "top", "clickHere", "note", "delNote", "ask", "pause", "resume"];
+const SCHEMA = {type: "object", additionalProperties: false, required: ["actions", "reply"], properties: {
+  actions: {type: "array", items: {type: "object", additionalProperties: false, required: ["op", "d", "proto", "label", "id", "text"], properties: {
+    op: {type: "string", enum: OPS}, d: {type: "integer"}, proto: {type: "string"}, label: {type: "string"}, id: {type: "string"}, text: {type: "string"}}}},
+  reply: {type: "string"}}};
+const SYS = `You turn the presenter's spoken words into actions on a presentation screen.
+Setting: a radiation oncology department meeting. The presenter is reviewing ten 2026 department radiotherapy (RT) protocols, each revised against the latest NCCN guideline. The screen shows one protocol at a time as numbered lines; revised lines carry labels such as A1, A2-1, B3 (A = content change, B = English wording). Each line can open a popup with the NCCN reference pages, and each line can have a meeting note.
+The presenter speaks Mandarin (Taiwan), sometimes mixed with English, into a phone; speech recognition may produce homophone errors (for example 下一航 for 下一行, A21 for A2-1). Read through such errors.
+
+Return the actions the presenter wants, in the order spoken. Fields: op, d, proto, label, id, text. Use d=0 and empty strings for fields an op does not use.
+- line: move the highlight to the next (d=1) or previous (d=-1) line. For several lines, set d to the count, e.g. 往下三行 -> d=3.
+- item: next (d=1) or previous (d=-1) revised item; d may be larger for several.
+- scroll: scroll the page; d=1 is about half a screen down, negative is up. 一點 -> 1, 一頁/很多 -> 2.
+- protoStep: next (d=1) or previous (d=-1) protocol.
+- proto: switch to a protocol; proto = one key from the protocol list.
+- label: jump to a revision label in the current protocol; label = exactly as in the line list (e.g. A2-1).
+- go: jump to a specific line the presenter describes by its content or section; id = that line's id from the line list. Use label instead when they say a label.
+- ref: open the NCCN reference popup for the current line. close: close the popup, panel or note box. img: show the NCCN page full size (popup must be open). zoom: text bigger (d=1) or smaller (d=-1). top: back to the top.
+- clickHere: click where the red pointer is.
+- note: add text to the current line's note. text = what the presenter dictates, kept in their words; fix only obvious recognition errors.
+- delNote: delete the current line's note.
+- ask: the presenter asks to look something up or poses a factual question for you to answer (查一下, Google 一下, 幫我找, 搜尋, NCCN 怎麼說, what does the evidence say...). text = a complete, self-contained question in the presenter's language; replace words like 這條/這個/this line with the actual protocol and line content from the context.
+- pause / resume: stop or restart voice control.
+
+If the words are discussion, thinking aloud, or talk with colleagues rather than an instruction for the screen, return no actions. When in doubt, return no actions; acting on a colleague's remark is worse than missing a command.
+reply: at most one short line in Traditional Chinese saying what you did, or why nothing was done.`;
+function ctxStatic(){
+  const pr = live.proto || curProto, p = PROTOS.find(x => x[0] === pr);
+  return "Protocol list (key: name): " + PROTOS.map(x => x[0] + ": " + x[2] + " / " + x[1]).join("; ") +
+    "\nCurrent protocol: " + (p ? p[0] + " (" + p[2] + ")" : "unknown") +
+    "\nLines of the current protocol (id | label | text):\n" + (lines.length ? lines.map(x => x[0] + " | " + (x[1] || "") + " | " + String(x[2] || "").slice(0, 90)).join("\n") : "(not loaded)");
+}
+function ctxNow(){
+  return "Screen now: protocol " + (live.proto || curProto || "?") + "; current line " + (live.id ? live.id + " | " + (live.label || "") + " | " + String(live.sec || "").slice(0, 200) : "none selected") +
+    "; NCCN popup " + (live.pop ? "open" : "closed") + "." + ($("#note").value.trim() ? " Current note: " + $("#note").value.trim().slice(0, 200) : "");
+}
+async function parseCmd(words){
+  const j = await claude({max_tokens: 4000, output_config: {effort: "low", format: {type: "json_schema", schema: SCHEMA}},
+    system: [{type: "text", text: SYS}, {type: "text", text: ctxStatic(), cache_control: {type: "ephemeral"}}],
+    messages: [{role: "user", content: ctxNow() + "\n\nPresenter said: " + words}]});
+  if (j.stop_reason === "max_tokens") throw new Error("回答被截斷");
+  const o = JSON.parse(textOf(j)); o.actions = (o.actions || []).filter(a => a && OPS.indexOf(a.op) >= 0); return o;
+}
+const SAY = {line: d => d > 0 ? "下 " + d + " 行" : "上 " + (-d) + " 行", item: d => d > 0 ? "下一項" : "上一項", scroll: d => d > 0 ? "往下捲" : "往上捲",
+  protoStep: d => d > 0 ? "下一份" : "上一份", zoom: d => d > 0 ? "字放大" : "字縮小", ref: () => "開 NCCN 依據", close: () => "關閉", img: () => "整頁大圖", top: () => "回到最上面"};
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function settle(prev){        // after a jump, wait until the screen reports the new line and its note is loaded
+  for (let t = 0; t < 40 && (live.id === prev || $("#note").dataset.id !== "P:" + live.id); t++) await wait(100);
+  await wait(400);
+}
+async function doActs(acts){
+  const done = []; let moved = null;
+  for (const a of acts) {
+    if ((a.op === "note" || a.op === "delNote") && moved !== null) { await settle(moved); moved = null; }
+    if (["line", "item", "label", "go", "proto", "protoStep"].indexOf(a.op) >= 0 && moved === null) moved = live.id || "";
+    const d = Math.max(-15, Math.min(15, a.d | 0)) || 1;
+    if (a.op === "line" || a.op === "item" || a.op === "zoom" || a.op === "protoStep") {
+      const n = a.op === "protoStep" ? 1 : Math.abs(d);
+      for (let i = 0; i < n; i++) { await send({op: a.op, d: d > 0 ? 1 : -1}); await wait(260); }
+      done.push(SAY[a.op](a.op === "line" ? d : d)); continue; }
+    if (a.op === "scroll") { await send({op: "scroll", d: d}); done.push(SAY.scroll(d)); }
+    else if (SAY[a.op]) { await send({op: a.op}); done.push(SAY[a.op]()); }
+    else if (a.op === "proto") { const p = PROTOS.find(x => x[0] === a.proto); if (!p) continue; await send({op: "proto", proto: p[0]}); done.push("換到 " + p[1]); await wait(900); }
+    else if (a.op === "label") { const l = labels.has(a.label) ? a.label : label(a.label || ""); if (!l) continue; await send({op: "label", label: l}); done.push("跳到 " + l); }
+    else if (a.op === "go") { const x = lines.find(y => y[0] === a.id); if (!x) continue; await send({op: "go", id: a.id}); done.push("跳到 " + (x[1] || String(x[2] || "").slice(0, 14))); }
+    else if (a.op === "ask") { if (!a.text.trim()) continue; done.push("查詢：" + a.text.trim()); ask(a.text.trim()); }
+    else { const r = run({act: {op: a.op === "note" ? "note" : a.op}, text: a.text || "", say: ""}); if (r) done.push(r); }
+    await wait(300);
+  }
+  return done;
+}
+async function aiRun(body, heard){
+  $("#vcs").textContent = "🤔 Claude 判斷中…（聽到：" + heard + "）";
+  const t0 = Date.now();
+  try {
+    const o = await parseCmd(body);
+    if (!o.actions.length) { $("#vcs").textContent = "💬 " + (o.reply || "不是給螢幕的指令，略過") + "（聽到：" + heard + "）"; return; }
+    const done = await doActs(o.actions);
+    $("#vcs").textContent = "✓ " + (done.join("、") || o.reply) + "（聽到：" + heard + "，" + ((Date.now() - t0) / 1000).toFixed(1) + " 秒）";
+    if (navigator.vibrate) navigator.vibrate(40);
+  } catch(e){ $("#vcs").textContent = "⚠ Claude：" + e.message + "；改用固定關鍵字"; setTimeout(() => rulesRun(heard), 1200); }
+}
+$("#aktest").onclick = async () => {
+  $("#aks").textContent = "測試中…";
+  try { const t0 = Date.now(), o = await parseCmd("下一行，然後打開依據");
+    $("#aks").textContent = "✓ 可以用（" + ((Date.now() - t0) / 1000).toFixed(1) + " 秒）：「下一行，然後打開依據」→ " + o.actions.map(a => a.op + (a.d ? " " + a.d : "")).join("、"); }
+  catch(e){ $("#aks").textContent = "⚠ " + e.message; }
+};
+// ---- look something up: Claude with web search; the answer goes to the phone and to the screen
+const ASK_SYS = `You answer questions raised during a radiation oncology department meeting that is reviewing the department's RT protocols against the latest NCCN guidelines. The audience is radiation oncologists.
+Search the web and rely on authoritative, current sources: NCCN guidelines, ASTRO/ESTRO/ASCO guidelines, peer-reviewed trials (PubMed, journal sites). Prefer the newest version and say which version or year you used.
+Answer in Traditional Chinese (keep medical terms, trial names and doses in English). Keep it short enough to read on a slide: lead with the direct answer in one or two lines, then at most five short bullet lines of key evidence (guideline, trial, numbers). Plain text, no Markdown headings or tables.
+If the sources disagree, or you could not confirm something, say so plainly instead of guessing.`;
+let askN = 0;
+async function ask(q){
+  const my = ++askN;
+  $("#askq").textContent = "問：" + q; $("#aska").textContent = "🔎 Claude 上網查詢中…（約 10–40 秒）"; $("#asks").innerHTML = "";
+  send({op: "answer", q: q, a: "🔎 Searching…", src: []});
+  try {
+    let messages = [{role: "user", content: ctxNow() + "\n\nQuestion: " + q}], j = null;
+    for (let i = 0; i < 4; i++) {
+      j = await claude({max_tokens: 16000, output_config: {effort: "medium"}, system: ASK_SYS,
+        tools: [{type: "web_search_20260318", name: "web_search", max_uses: 5}], messages: messages});
+      if (j.stop_reason !== "pause_turn") break;
+      messages = messages.concat([{role: "assistant", content: j.content}]);
+    }
+    if (my !== askN) return;
+    const a = textOf(j).trim() || "（沒有得到答案）", src = [], seen = {};
+    const add = (u, t) => { if (u && /^https?:\/\//.test(u) && !seen[u]) { seen[u] = 1; src.push({u: u, t: String(t || "").slice(0, 120)}); } };
+    (j.content || []).forEach(b => (b.citations || []).forEach(c => add(c.url, c.title)));
+    if (!src.length) (j.content || []).forEach(b => { if (b.type === "web_search_tool_result" && Array.isArray(b.content)) b.content.forEach(r => add(r.url, r.title)); });
+    $("#aska").textContent = a; showSrc(src.slice(0, 6));
+    send({op: "answer", q: q, a: a, src: src.slice(0, 6)});
+  } catch(e){ if (my !== askN) return; $("#aska").textContent = "⚠ 查詢失敗：" + e.message; send({op: "answer", q: q, a: "⚠ " + e.message, src: []}); }
+}
+function showSrc(src){ const s = $("#asks"); s.innerHTML = "";
+  src.forEach((x, i) => { const a = document.createElement("a"); a.href = x.u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = (i + 1) + ". " + (x.t || x.u); s.appendChild(a); s.appendChild(document.createElement("br")); }); }
+$("#askgo").onclick = () => { const q = $("#askin").value.trim(); if (!q) return; if (!LS.getItem("rtremote_ak")) { $("#aska").textContent = "要先在「Claude 設定」貼 API 金鑰"; return; } $("#askin").value = ""; ask(q); };
+$("#askin").addEventListener("keydown", e => { if (e.key === "Enter") $("#askgo").click(); });
+$("#askx").onclick = () => send({op: "answerClose"});
+// ---- push to talk: hold the button, speak, let go
+let pttR = null, pttFin = "", pttTmp = "";
+const PTT_TXT = "🎙 按住說話，說完放開";
+$("#ptt").addEventListener("contextmenu", e => e.preventDefault());
+$("#ptt").addEventListener("pointerdown", e => {
+  e.preventDefault();
+  if (!SR) { $("#vcs").textContent = "這支手機的瀏覽器不支援語音辨識（請用 Chrome 開這一頁）"; return; }
+  if (pttR) return; if (dictR) dictR.stop();
+  try { $("#ptt").setPointerCapture(e.pointerId); } catch(x){}
+  const r = new SR(); r.lang = $("#vl").value; r.continuous = true; r.interimResults = true; pttFin = ""; pttTmp = "";
+  r.onresult = ev => { pttTmp = ""; for (let i = ev.resultIndex; i < ev.results.length; i++) { const x = ev.results[i]; if (x.isFinal) pttFin += x[0].transcript; else pttTmp += x[0].transcript; }
+    $("#vcs").textContent = "🎙 " + pttFin + pttTmp; };
+  r.onerror = ev => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") $("#vcs").textContent = "麥克風被擋：請改用 Chrome 開這一頁並允許麥克風"; };
+  r.onend = () => { const t = (pttFin + pttTmp).trim(); pttR = null; $("#ptt").classList.remove("on"); $("#ptt").textContent = PTT_TXT;
+    if (t) handle(t); else if (!/麥克風/.test($("#vcs").textContent)) $("#vcs").textContent = "（沒聽到，按住久一點再講）"; };
+  try { r.start(); pttR = r; $("#ptt").classList.add("on"); $("#ptt").textContent = "🔴 聽你說…放開就送出"; if (navigator.vibrate) navigator.vibrate(20); } catch(x){}
+});
+const pttUp = () => { if (pttR) { const r = pttR; setTimeout(() => { try { r.stop(); } catch(x){} }, 250); } };
+$("#ptt").addEventListener("pointerup", pttUp); $("#ptt").addEventListener("pointercancel", pttUp);
+applyMode(); aiKeyUi();
 // ---- delete a note (two taps; undo for 15 s)
 function delNote(which, now){
   const ta = which === "gen" ? $("#gen") : $("#note"), ns = which === "gen" ? $("#gs") : $("#ns");
