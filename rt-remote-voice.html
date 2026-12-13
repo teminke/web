@@ -122,11 +122,11 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
       <div class="ns">三家的金鑰要各貼一次：在 ① 選那一家，這裡就會出現它的金鑰欄。</div>
       <div class="ns" id="aks"></div>
       <div class="vxg">語音轉文字（把聲音變成文字）</div>
-      <div class="wk">用哪一家<select id="vxp"><option value="groq">Groq</option><option value="openai">OpenAI</option></select></div>
+      <div class="wk">用哪一家<select id="vxp"><option value="groq">Groq</option><option value="openai">OpenAI</option><option value="gemini">Gemini</option></select></div>
       <div class="wk">金鑰<input type="password" id="vxk" autocomplete="off"></div>
       <div class="wk">模型<input type="text" id="vxm" autocomplete="off"></div>
-      <div class="wk"><button id="vxtest" class="sm" type="button">測試兩家，自動選快的</button><button id="vxkdel" class="sm" type="button">清除這把金鑰</button><span id="vxtres" style="font-size:15px;color:#3d2466;font-weight:700"></span></div>
-      <div class="ns">兩家的金鑰都貼的話，其中一家被限流時會自動換另一家。</div>
+      <div class="wk"><button id="vxtest" class="sm" type="button">測試每一家，自動選快的</button><button id="vxkdel" class="sm" type="button">清除這把金鑰</button><span id="vxtres" style="font-size:15px;color:#3d2466;font-weight:700"></span></div>
+      <div class="ns">貼了兩家以上的金鑰，其中一家被限流時會自動換另一家。Gemini 的金鑰和上面 AI 的是同一把。</div>
       <div class="ns">金鑰和聲紋只存在這支手機。聲紋比對在手機上做，通過的那一句才送去轉文字。</div>
       <input type="checkbox" id="aion" checked hidden><input type="checkbox" id="vxuse" checked hidden><input type="checkbox" id="vxdir" hidden><input type="text" id="vxam" hidden><input type="checkbox" id="vxpar" hidden><button id="vxload" type="button" hidden></button><button id="vxdel" type="button" hidden></button>
     </details>
@@ -642,7 +642,8 @@ window.VX = (() => {
   const MODEL_CACHE = "rtv-model-1";
   const SR16 = 16000;
   const STT = { groq:   {url: "https://api.groq.com/openai/v1/audio/transcriptions", model: "whisper-large-v3-turbo"},
-                openai: {url: "https://api.openai.com/v1/audio/transcriptions",   model: "gpt-4o-mini-transcribe"} };
+                openai: {url: "https://api.openai.com/v1/audio/transcriptions",   model: "gpt-4o-mini-transcribe"},
+                gemini: {url: "", model: "gemini-3.5-flash-lite"} };
   const say = t => { $("#vxs").textContent = t; const r = $("#vxr"); if (r) r.textContent = t; };
 
   // ---------------------------------------------------------------- Kaldi 式 fbank（80 維、25 ms／10 ms、povey 窗）＋平均值正規化
@@ -759,9 +760,23 @@ window.VX = (() => {
                                       : "Vocabulary: " + nm + ", NCCN, reference, note, next line, next item, cervical, rectal, esophagus, gastric, prostate, lung, head and neck, nasopharynx, breast, A2-1, B3."; }
   // 兩家的金鑰分開存；主要那一家被限流（429）或出錯時，自動改用另一家，60 秒後再試回來
   const keyOf = p => LS.getItem("rtremote_sk_" + p) || "";
-  const other = p => p === "groq" ? "openai" : "groq";
+  const other = p => ["groq", "openai", "gemini"].filter(x => x !== p && keyOf(x))[0] || (p === "groq" ? "openai" : "groq");
   let coolUntil = 0, usedLast = "";
+  async function sttGem(pcm, model, tried){   // Gemini 沒有專門的轉文字服務：把聲音交給它的一般模型，請它只回逐字稿
+    const m = (model && model !== STT.gemini.model ? model : "") || LS.getItem("rtremote_gem_auto") || STT.gemini.model, zh = $("#vl").value === "zh-TW";
+    const body = {systemInstruction: {parts: [{text: "You are a speech-to-text engine. Output only the exact words spoken in the audio, " + (zh ? "in Traditional Chinese as used in Taiwan, keeping English medical terms in English" : "in English") + ". No commentary, no translation, no quotation marks, no timestamps. If there is no speech, output nothing. Words that may occur: " + hint()}]},
+      contents: [{role: "user", parts: [{inlineData: {mimeType: "audio/wav", data: b64(wav(pcm))}}, {text: "Transcribe this audio."}]}], generationConfig: {temperature: 0}};
+    let r; try { r = await fetch(GEM + "models/" + encodeURIComponent(m) + ":generateContent", {method: "POST", headers: {"content-type": "application/json", "x-goog-api-key": keyOf("gemini")}, body: JSON.stringify(body)}); }
+    catch(e){ const er = new Error("語音轉文字連不上（gemini）"); er.retry = true; throw er; }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const msg = (j.error && j.error.message) || "";
+      if (r.status === 404 && !tried) { LS.removeItem("rtremote_gem_auto"); const pk = await gemPick().catch(() => ""); if (pk && pk !== m) return sttGem(pcm, "", true); }
+      const er = new Error("語音轉文字失敗（gemini " + r.status + "）" + (msg ? "：" + msg.slice(0, 80) : "")); er.retry = r.status === 429 || r.status >= 500; throw er; }
+    const c = j.candidates && j.candidates[0], t = s2t((c && c.content ? (c.content.parts || []).filter(x => !x.thought && x.text).map(x => x.text).join("") : "").trim());
+    return JUNK.test(t) ? "" : t;
+  }
   async function sttCall(prov, pcm, model){
+    if (prov === "gemini") return sttGem(pcm, model);
     const p = STT[prov], fd = new FormData();
     fd.append("file", new Blob([wav(pcm)], {type: "audio/wav"}), "a.wav");
     fd.append("model", model || p.model);
@@ -1198,7 +1213,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     $("#vxk").value = ""; $("#vxk").placeholder = k ? "已存：…" + k.slice(-4) + "（要換就貼新的）" : pv + " 的金鑰（只存在這支手機）";
     $("#vxe").textContent = vp && !enr.length ? "🎙 重新錄我的聲音（3 段）" : "🎙 錄我的聲音（第 " + (enr.length + 1) + "／3 段，約 6 秒）";
     $("#vxtv").textContent = (+$("#vxt").value).toFixed(2);
-    const NM = {groq: "Groq", openai: "OpenAI"}, ck = !!LS.getItem("rtremote_ak");
+    const NM = {groq: "Groq", openai: "OpenAI", gemini: "Gemini"}, ck = !!LS.getItem("rtremote_ak");
     const hear = !$("#vxuse").checked ? "手機內建" : k ? NM[pv] + (k2 ? "（備援 " + NM[other(pv)] + "）" : "") : k2 ? NM[other(pv)] + "（" + NM[pv] + " 沒金鑰）" : "⚠ 沒金鑰，先用手機內建";
     const sel = $("#vxllm").value, gsel = sel === "gpt", ok = keyOf("openai"), mk = keyOf("gemini");
     const und = $("#mode").value !== "follow" ? "固定指令（不用 AI）" : useGem() ? "Gemini " + gemModel() : useGpt() ? "GPT " + ($("#vxgm").value.trim() || "gpt-5.4-mini") : ck ? (sel !== "claude" ? "Claude " : "") + $("#am").selectedOptions[0].textContent.split("（")[0] + (sel === "gpt" ? "（沒 OpenAI 金鑰）" : sel === "gemini" ? "（沒 Gemini 金鑰）" : "") : "⚠ 沒有 AI 金鑰，只認固定指令";
@@ -1242,7 +1257,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
           else if (r.sc < thr) { add("✗ 聲紋：你這一句 " + r.sc.toFixed(2) + " 分，低於門檻 " + thr.toFixed(2) + " → 你自己的話會被擋掉。把門檻往左調到 " + Math.max(0.15, r.sc - 0.12).toFixed(2) + " 左右，或重新錄聲紋"); bad++; }
           else add("✓ 聲紋：" + r.sc.toFixed(2) + " 分，高於門檻 " + thr.toFixed(2) + "（會通過）"); }
         catch(e){ add("✗ 聲紋模型載入失敗（" + e.message + "）→ 網路不穩；先把「只聽我的聲音」取消打勾也能用"); bad++; } }
-      let tx = ""; const NM = {groq: "Groq", openai: "OpenAI"}, main = STT[$("#vxp").value] ? $("#vxp").value : "groq";
+      let tx = ""; const NM = {groq: "Groq", openai: "OpenAI", gemini: "Gemini"}, main = STT[$("#vxp").value] ? $("#vxp").value : "groq";
       if (!keyOf(main) && !keyOf(other(main))) { add("✗ 轉文字：沒有金鑰 → 在「進階」貼 Groq 或 OpenAI 的金鑰"); bad++; }
       else { const t0 = performance.now();
         try { tx = await stt(pcm, !!keyOf(main)); add("✓ 轉文字（" + NM[keyOf(main) ? main : other(main)] + " " + Math.round(performance.now() - t0) + " ms）：聽到「" + (tx || "（空白）") + "」"); }
@@ -1316,8 +1331,8 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     setTimeout(hintUi, 1500);
     $("#vxdel").onclick = () => { LS.removeItem("rtremote_vp"); enr = []; say("聲紋已刪除"); ui(); };
     $("#vxload").onclick = () => loadModel().catch(() => {});
-    $("#vxtest").onclick = async () => { const have = ["groq", "openai"].filter(p => keyOf(p)), NM = {groq: "Groq", openai: "OpenAI"};
-      if (!have.length) { sayT("先貼金鑰（Groq 或 OpenAI）"); return; }
+    $("#vxtest").onclick = async () => { const have = ["groq", "openai", "gemini"].filter(p => keyOf(p)), NM = {groq: "Groq", openai: "OpenAI", gemini: "Gemini"};
+      if (!have.length) { sayT("先貼金鑰（Groq、OpenAI 或 Gemini）"); return; }
       try { await micOpen(); } catch(e){ sayT("麥克風被擋：請允許這一頁使用麥克風"); return; }
       const parts = [], sink = b => parts.push(b); sinks.add(sink); sayT("🔴 說一句話（3 秒）…"); await new Promise(r => setTimeout(r, 3000)); sinks.delete(sink);
       const pcm = join(parts), res = [];
