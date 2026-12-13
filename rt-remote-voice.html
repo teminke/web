@@ -398,7 +398,7 @@ function fastPath(body, heard){          // only when nothing is left over once 
 }
 function handle(tx){
   tx = (tx || "").trim(); if (!tx) return;
-  if (window.VX && VX.active() && $("#mode").value !== "wake" && VX.quickNote(tx)) return;
+  if (window.VX && VX.active() && $("#mode").value !== "wake" && VX.quick(tx)) return;
   if ($("#mode").value === "follow" && window.VX && aiReady()) { VX.follow(tx); return; }
   const mode = $("#mode").value;
   if (!aiReady()) { rulesRun(tx); return; }
@@ -881,10 +881,17 @@ window.VX = (() => {
     if (body.length < 2) { if (meta.byLen) { noteOpen = true; noteMode = true; } else noteArm = Date.now(); $("#vcs").textContent = "📝 請說要記的內容…"; return true; }
     noteOpen = !!meta.byLen; if (meta.byLen) noteMode = true; noteAdd(body, tx); return true;
   }
+  const SWITCH = /換到|切到|跳到|換成|進入|接著|接下來|再來|來看|開始報告|go to|switch to|move on|next is|now/i;
+  function quickProto(tx){
+    if (paused || !SWITCH.test(tx)) return false;
+    const hs = scan(tx); if (hs.length !== 1 || hs[0].act.op !== "proto") return false;
+    if (/[AB]\s?\d/i.test(tx) || hs[0].act.proto === (live.proto || curProto)) return false;
+    const r = run(hs[0], tx); $("#vcs").textContent = "⚡ " + (r || "") + "　（聽到：" + tx.slice(-40) + "）"; if (navigator.vibrate) navigator.vibrate(40); return true;
+  }
   async function cmdNow(tx){                // 聽起來像指令的句子不排隊，馬上問 Claude
     const t0 = Date.now(); $("#vcs").textContent = "🤔 判斷中…（聽到：" + tx.slice(-40) + "）";
-    try { const o = await followCmd(tx); if (lastMove > t0) o.actions = o.actions.filter(a => a.src === "command");
-      if (!o.actions.length) { $("#vcs").textContent = "💬 " + (o.reply || "不是指令，略過") + "（聽到：" + tx.slice(-40) + "）"; return; }
+    try { const o = await followCmd(tx, true); if (lastMove > t0) o.actions = o.actions.filter(a => a.src === "command" || TOK.indexOf(a.op) >= 0);
+      if (!o.actions.length) { $("#vcs").textContent = "💬 沒有執行動作（聽到：" + tx.slice(-40) + "）"; return; }
       const done = await doActs(o.actions);
       $("#vcs").textContent = "✓ " + (done.join("、") || o.reply) + "（" + ((Date.now() - t0) / 1000).toFixed(1) + " 秒；聽到：" + tx.slice(-40) + "）"; if (navigator.vibrate) navigator.vibrate(40); }
     catch(e){ $("#vcs").textContent = "⚠ Claude：" + e.message; }
@@ -919,18 +926,19 @@ FOLLOW MODE IS ON. Most of what you hear now is not a command. The presenter is 
 - src: for every action, "command" when the presenter asked for it, "follow" when you inferred it from the presentation.`;
   const FSCHEMA = JSON.parse(JSON.stringify(SCHEMA));
   FSCHEMA.properties.actions.items.required.push("src"); FSCHEMA.properties.actions.items.properties.src = {type: "string", enum: ["command", "follow"]};
+  const TOK = ["proto", "protoStep", "ref", "close", "img", "top", "scroll", "zoom"];   // also allowed when the sentence itself sounds like a command
   const FOK = ["go", "label", "line", "item"];             // what an inferred (not spoken) action may do
   let fBuf = [], fBusy = false, fHist = [];
-  async function followCmd(words){
+  async function followCmd(words, trust){
     const user = ctxNow() + (fHist.length ? "\n\nRecent speech (context only, already handled): " + fHist.join(" / ") : "") + "\n\nJust said: " + words;
     if (useGpt()) { const o = await gpt(SYS + FSYS + "\n\n" + ctxStatic(), user, FSCHEMA);
-      o.actions = o.actions.filter(a => a.src === "command" || (FOK.indexOf(a.op) >= 0 && !(a.op === "go" && a.id === live.id))); return o; }
+      o.actions = o.actions.filter(a => a.src === "command" || (trust && TOK.indexOf(a.op) >= 0) || (FOK.indexOf(a.op) >= 0 && !(a.op === "go" && a.id === live.id))); return o; }
     const j = await claude({max_tokens: 4000, output_config: {effort: "low", format: {type: "json_schema", schema: FSCHEMA}},
       system: [{type: "text", text: SYS + FSYS}, {type: "text", text: ctxStatic(), cache_control: {type: "ephemeral"}}],
       messages: [{role: "user", content: ctxNow() + (fHist.length ? "\n\nRecent speech (context only, already handled): " + fHist.join(" / ") : "") + "\n\nJust said: " + words}]});
     if (j.stop_reason === "max_tokens") throw new Error("回答被截斷");
     const o = JSON.parse(textOf(j));
-    o.actions = (o.actions || []).filter(a => a && OPS.indexOf(a.op) >= 0 && (a.src === "command" || (FOK.indexOf(a.op) >= 0 && !(a.op === "go" && a.id === live.id))));
+    o.actions = (o.actions || []).filter(a => a && OPS.indexOf(a.op) >= 0 && (a.src === "command" || (trust && TOK.indexOf(a.op) >= 0) || (FOK.indexOf(a.op) >= 0 && !(a.op === "go" && a.id === live.id))));
     return o;
   }
   // ---- 預習：Claude 先替每一個修訂行列出「報告時會講到的詞」，存在手機；跟講時在手機上直接比對，不用每句等 Claude
@@ -1096,7 +1104,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     modelCached().then(c => { $("#vxload").textContent = c ? "載入聲紋模型（已下載過）" : "⬇ 下載聲紋模型（約 28 MB，只需一次，建議用 Wi-Fi）"; });
     ui();
   }
-  return {active, dict, quickNote, follow, learn, _hint: hint, _followCmd: followCmd, _match: localMatch, _build: build, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _vad: vadMake, _s2t: s2t, _wav: wav};
+  return {active, dict, quick: tx => quickNote(tx) || quickProto(tx), follow, learn, _hint: hint, _followCmd: followCmd, _match: localMatch, _build: build, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _vad: vadMake, _s2t: s2t, _wav: wav};
 })();
 VX.init();
 </script>
