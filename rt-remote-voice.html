@@ -731,16 +731,28 @@ window.VX = (() => {
   function hint(){ const nm = ($("#wk").value || "Brian").split(/[,，]/)[0].trim() || "Brian";
     return $("#vl").value === "zh-TW" ? "繁體中文。詞彙：" + nm + "、NCCN、依據、備忘、下一行、下一項、子宮頸癌、直腸癌、食道癌、胃癌、攝護腺癌、非小細胞肺癌、小細胞肺癌、頭頸癌、鼻咽癌、乳癌、A2-1、B3。"
                                       : "Vocabulary: " + nm + ", NCCN, reference, note, next line, next item, cervical, rectal, esophagus, gastric, prostate, lung, head and neck, nasopharynx, breast, A2-1, B3."; }
-  async function stt(pcm){
-    const p = STT[$("#vxp").value] || STT.groq, fd = new FormData();
+  // 兩家的金鑰分開存；主要那一家被限流（429）或出錯時，自動改用另一家，60 秒後再試回來
+  const keyOf = p => LS.getItem("rtremote_sk_" + p) || "";
+  const other = p => p === "groq" ? "openai" : "groq";
+  let coolUntil = 0, usedLast = "";
+  async function sttCall(prov, pcm, model){
+    const p = STT[prov], fd = new FormData();
     fd.append("file", new Blob([wav(pcm)], {type: "audio/wav"}), "a.wav");
-    fd.append("model", $("#vxm").value.trim() || p.model);
+    fd.append("model", model || p.model);
     fd.append("language", $("#vl").value === "zh-TW" ? "zh" : "en");
     fd.append("response_format", "json"); fd.append("temperature", "0"); fd.append("prompt", hint());
-    const r = await fetch(p.url, {method: "POST", headers: {Authorization: "Bearer " + LS.getItem("rtremote_sk")}, body: fd});
-    if (!r.ok) { let m = ""; try { m = (await r.json()).error.message; } catch(e){} throw new Error("語音轉文字失敗（" + r.status + "）" + (m ? "：" + m.slice(0, 80) : "")); }
+    let r; try { r = await fetch(p.url, {method: "POST", headers: {Authorization: "Bearer " + keyOf(prov)}, body: fd}); }
+    catch(e){ const er = new Error("語音轉文字連不上（" + prov + "）"); er.retry = true; throw er; }
+    if (!r.ok) { let m = ""; try { m = (await r.json()).error.message; } catch(e){}
+      const er = new Error("語音轉文字失敗（" + prov + " " + r.status + "）" + (m ? "：" + m.slice(0, 80) : "")); er.retry = r.status === 429 || r.status >= 500; throw er; }
     const t = s2t(((await r.json()).text || "").trim());
     return JUNK.test(t) ? "" : t;
+  }
+  async function stt(pcm, strict){
+    const main = STT[$("#vxp").value] ? $("#vxp").value : "groq", alt = other(main), canAlt = !strict && !!keyOf(alt);
+    if (canAlt && Date.now() < coolUntil) { usedLast = alt; return sttCall(alt, pcm, ""); }
+    try { usedLast = main; return await sttCall(main, pcm, $("#vxm").value.trim()); }
+    catch(e){ if (!canAlt || !e.retry) throw e; coolUntil = Date.now() + 60000; usedLast = alt; $("#vxst").textContent = "⚠ " + main + " 暫時不能用，這 60 秒改用 " + alt; return sttCall(alt, pcm, ""); }
   }
 
   // ---------------------------------------------------------------- 一段話 → （聲紋）→ 文字 → 指令
@@ -965,25 +977,27 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
   }
 
   // ---------------------------------------------------------------- 設定介面
-  const active = () => !!$("#vxuse").checked && !!LS.getItem("rtremote_sk");
+  const active = () => !!$("#vxuse").checked && !!(keyOf($("#vxp").value) || keyOf(other($("#vxp").value)));
   function ui(){
-    const k = LS.getItem("rtremote_sk"), vp = !!enrolled();
-    $("#vxk").value = ""; $("#vxk").placeholder = k ? "已存：…" + k.slice(-4) + "（要換就貼新的）" : "語音轉文字的金鑰（只存在這支手機）";
+    const pv = $("#vxp").value, k = keyOf(pv), k2 = keyOf(other(pv)), vp = !!enrolled();
+    $("#vxk").value = ""; $("#vxk").placeholder = k ? "已存：…" + k.slice(-4) + "（要換就貼新的）" : pv + " 的金鑰（只存在這支手機）";
     $("#vxe").textContent = vp && !enr.length ? "🎙 重新錄我的聲音（3 段）" : "🎙 錄我的聲音（第 " + (enr.length + 1) + "／3 段，約 6 秒）";
     $("#vxtv").textContent = (+$("#vxt").value).toFixed(2);
-    $("#vxst").textContent = (active() ? "✓ 使用中：自己收音（沒有嗶聲）" : k ? "已關：用手機內建的語音辨識" : "還沒貼語音轉文字金鑰：用手機內建的語音辨識")
+    $("#vxst").textContent = (active() ? "✓ 使用中：自己收音（沒有嗶聲）" : k || k2 ? "已關：用手機內建的語音辨識" : "還沒貼語音轉文字金鑰：用手機內建的語音辨識")
+      + "｜金鑰：" + pv + (k ? " ✓" : " ✗") + "、" + other(pv) + (k2 ? " ✓（備援）" : " ✗")
       + "｜聲紋：" + (vp ? ($("#vxon").checked ? "已建立，免持時只聽你" : "已建立，但沒開") : "還沒建立") + (sess ? "｜模型已載入" : "");
   }
   function init(){
+    { const old = LS.getItem("rtremote_sk"), sp = LS.getItem("rtremote_sp") || "groq"; if (old) { if (!LS.getItem("rtremote_sk_" + sp)) LS.setItem("rtremote_sk_" + sp, old); LS.removeItem("rtremote_sk"); } }
     $("#vxuse").checked = LS.getItem("rtremote_vxuse") !== "0"; $("#vxon").checked = LS.getItem("rtremote_vxon") !== "0";
     $("#vxp").value = LS.getItem("rtremote_sp") || "groq"; $("#vxm").value = LS.getItem("rtremote_sm") || ""; $("#vxm").placeholder = STT[$("#vxp").value].model;
     $("#vxt").value = LS.getItem("rtremote_vt") || "0.40";
     $("#vxuse").onchange = () => { LS.setItem("rtremote_vxuse", $("#vxuse").checked ? "1" : "0"); if (!active()) stop(); if (typeof vcOn !== "undefined" && vcOn && active()) vcStop(); ui(); };
     $("#vxon").onchange = () => { LS.setItem("rtremote_vxon", $("#vxon").checked ? "1" : "0"); ui(); };
-    $("#vxp").onchange = () => { LS.setItem("rtremote_sp", $("#vxp").value); $("#vxm").value = ""; LS.removeItem("rtremote_sm"); $("#vxm").placeholder = STT[$("#vxp").value].model; };
+    $("#vxp").onchange = () => { LS.setItem("rtremote_sp", $("#vxp").value); $("#vxm").value = ""; LS.removeItem("rtremote_sm"); $("#vxm").placeholder = STT[$("#vxp").value].model; coolUntil = 0; ui(); };
     $("#vxm").onchange = () => { const v = $("#vxm").value.trim(); if (v) LS.setItem("rtremote_sm", v); else LS.removeItem("rtremote_sm"); };
-    $("#vxk").onchange = () => { const v = $("#vxk").value.trim(); if (v) LS.setItem("rtremote_sk", v); ui(); };
-    $("#vxkdel").onclick = () => { LS.removeItem("rtremote_sk"); stop(); ui(); };
+    $("#vxk").onchange = () => { const v = $("#vxk").value.trim(); if (v) LS.setItem("rtremote_sk_" + $("#vxp").value, v); ui(); };
+    $("#vxkdel").onclick = () => { LS.removeItem("rtremote_sk_" + $("#vxp").value); if (!active()) stop(); ui(); };
     $("#vxt").oninput = () => { LS.setItem("rtremote_vt", $("#vxt").value); $("#vxtv").textContent = (+$("#vxt").value).toFixed(2); };
     $("#vxe").onclick = enroll;
     $("#vxpar").checked = LS.getItem("rtremote_vxpar") === "1"; $("#vxpar").onchange = () => LS.setItem("rtremote_vxpar", $("#vxpar").checked ? "1" : "0");
@@ -992,10 +1006,10 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     setTimeout(hintUi, 1500);
     $("#vxdel").onclick = () => { LS.removeItem("rtremote_vp"); enr = []; say("聲紋已刪除"); ui(); };
     $("#vxload").onclick = () => loadModel().catch(() => {});
-    $("#vxtest").onclick = async () => { if (!LS.getItem("rtremote_sk")) { say("先貼語音轉文字的金鑰"); return; }
+    $("#vxtest").onclick = async () => { if (!keyOf($("#vxp").value)) { say("先貼 " + $("#vxp").value + " 的金鑰"); return; }
       try { await micOpen(); } catch(e){ say("麥克風被擋：請允許這一頁使用麥克風"); return; }
       const parts = [], sink = b => parts.push(b); sinks.add(sink); say("🔴 說一句話（3 秒）…"); await new Promise(r => setTimeout(r, 3000)); sinks.delete(sink);
-      try { const t0 = performance.now(), t = await stt(join(parts)); say("✓ 轉文字正常（" + Math.round(performance.now() - t0) + " ms）：" + (t || "（沒聽出內容）")); } catch(e){ say("⚠ " + e.message); } };
+      try { const t0 = performance.now(), t = await stt(join(parts), true); say("✓ " + $("#vxp").value + " 轉文字正常（" + Math.round(performance.now() - t0) + " ms）：" + (t || "（沒聽出內容）")); } catch(e){ say("⚠ " + e.message); } };
     modelCached().then(c => { $("#vxload").textContent = c ? "載入聲紋模型（已下載過）" : "⬇ 下載聲紋模型（約 28 MB，只需一次，建議用 Wi-Fi）"; });
     ui();
   }
