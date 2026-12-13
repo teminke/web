@@ -352,6 +352,16 @@ function wakeAt(t){ const lo = t.toLowerCase(); let best = -1;
   wakeNames().forEach(n => { const i = lo.indexOf(n.toLowerCase()); if (i >= 0 && (best < 0 || i < best)) best = i; });
   return best; }
 let aiChain = Promise.resolve();
+function fastPath(body, heard){          // only when nothing is left over once the name, fillers and keywords are taken out
+  const hs = scan(body); if (!hs.length || hs.some(h => h.act.op === "note" || h.act.op === "delNote")) return false;
+  let rest = body.toLowerCase(); hs.slice().sort((a, b) => b.pos - a.pos).forEach(h => { rest = rest.slice(0, h.pos) + " " + rest.slice(h.end); });
+  wakeNames().forEach(n => { rest = rest.split(n.toLowerCase()).join(" "); });
+  rest = rest.replace(/[\s，,。.、！!？?]|然後|接著|再來|幫我|麻煩|跳到|跳去|切到|換到|回到|請|再|好|到|一下|一點|and|then|please|ok|go to/g, "");
+  if (rest.length > 1) return false;
+  const done = hs.map(h => run(h, heard)).filter(Boolean);
+  $("#vcs").textContent = "⚡ " + done.join("、") + "　（聽到：" + heard + "）"; if (navigator.vibrate) navigator.vibrate(40);
+  return true;
+}
 function handle(tx){
   tx = (tx || "").trim(); if (!tx) return;
   const mode = $("#mode").value;
@@ -362,6 +372,7 @@ function handle(tx){
   if (paused) { if (/繼續|resume/i.test(body) && bare.length <= 12) { setPause(false); $("#vcs").textContent = "✓ 繼續"; }
     else $("#vcs").textContent = "⏸ 暫停中（聽到：" + tx + "）"; return; }
   if (/暫停|pause/i.test(body) && bare.length <= 12) { setPause(true); $("#vcs").textContent = "✓ 暫停"; return; }
+  if (fastPath(body, tx)) return;
   aiChain = aiChain.then(() => aiRun(body, tx));
 }
 // ---- Claude API (called straight from this page; the key stays on this phone)
@@ -445,10 +456,11 @@ async function doActs(acts){
     if ((a.op === "note" || a.op === "delNote") && moved !== null) { await settle(moved); moved = null; }
     if (["line", "item", "label", "go", "proto", "protoStep"].indexOf(a.op) >= 0 && moved === null) moved = live.id || "";
     const d = Math.max(-15, Math.min(15, a.d | 0)) || 1;
-    if (a.op === "line" || a.op === "item" || a.op === "zoom" || a.op === "protoStep") {
-      const n = a.op === "protoStep" ? 1 : Math.abs(d);
-      for (let i = 0; i < n; i++) { await send({op: a.op, d: d > 0 ? 1 : -1}); await wait(260); }
-      done.push(SAY[a.op](a.op === "line" ? d : d)); continue; }
+    if (a.op === "line" || a.op === "item") { await send({op: a.op, d: d}); done.push(SAY[a.op](d)); await wait(150); continue; }
+    if (a.op === "zoom" || a.op === "protoStep") {
+      const n = a.op === "protoStep" ? 1 : Math.min(4, Math.abs(d));
+      for (let i = 0; i < n; i++) { await send({op: a.op, d: d > 0 ? 1 : -1}); await wait(200); }
+      done.push(SAY[a.op](d)); continue; }
     if (a.op === "scroll") { await send({op: "scroll", d: d}); done.push(SAY.scroll(d)); }
     else if (SAY[a.op]) { await send({op: a.op}); done.push(SAY[a.op]()); }
     else if (a.op === "proto") { const p = PROTOS.find(x => x[0] === a.proto); if (!p) continue; await send({op: "proto", proto: p[0]}); done.push("換到 " + p[1]); await wait(900); }
@@ -456,7 +468,7 @@ async function doActs(acts){
     else if (a.op === "go") { const x = lines.find(y => y[0] === a.id); if (!x) continue; await send({op: "go", id: a.id}); done.push("跳到 " + (x[1] || String(x[2] || "").slice(0, 14))); }
     else if (a.op === "ask") { if (!a.text.trim()) continue; done.push("查詢：" + a.text.trim()); ask(a.text.trim()); }
     else { const r = run({act: {op: a.op === "note" ? "note" : a.op}, text: a.text || "", say: ""}); if (r) done.push(r); }
-    await wait(300);
+    await wait(150);
   }
   return done;
 }
@@ -526,7 +538,7 @@ $("#ptt").addEventListener("pointerdown", e => {
     if (t) handle(t); else if (!/麥克風/.test($("#vcs").textContent)) $("#vcs").textContent = "（沒聽到，按住久一點再講）"; };
   try { r.start(); pttR = r; $("#ptt").classList.add("on"); $("#ptt").textContent = "🔴 聽你說…放開就送出"; if (navigator.vibrate) navigator.vibrate(20); } catch(x){}
 });
-const pttUp = () => { if (pttR) { const r = pttR; setTimeout(() => { try { r.stop(); } catch(x){} }, 250); } };
+const pttUp = () => { if (pttR) { const r = pttR; setTimeout(() => { try { r.stop(); } catch(x){} }, 120); } };
 $("#ptt").addEventListener("pointerup", pttUp); $("#ptt").addEventListener("pointercancel", pttUp);
 applyMode(); aiKeyUi();
 // ---- delete a note (two taps; undo for 15 s)
