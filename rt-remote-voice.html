@@ -75,39 +75,18 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
   </div>
   <div class="card">
     <div class="h">🎙 語音指令<select id="vl"><option value="zh-TW">中文</option><option value="en-US">English</option></select></div>
-    <div class="wk">模式<select id="mode"><option value="ptt">按住說話（現場用）</option><option value="wake">免持＋叫名字</option><option value="all">免持＋不用叫名字</option><option value="follow">🎧 跟講（不用叫名字，畫面自動跟著我講到哪）</option></select></div>
+    <div class="wk">模式<select id="mode"><option value="ptt">按住說話（現場用）</option><option value="wake">免持＋叫名字</option><option value="all">免持＋不用叫名字</option><option value="follow">🎧 跟講（畫面跟著我講）</option></select></div>
     <div class="wk" id="wkrow">名字<input type="text" id="wk" placeholder="例如：Brian,布萊恩"></div>
     <button id="ptt" class="big" type="button">🎙 按住說話，說完放開</button>
     <button id="vc" class="big" type="button">🎙 開始聽指令</button>
     <div class="wk"><button id="pz" type="button">⏸ 暫停（同事發言時）</button><span id="vcs"></span></div>
-    <div class="ns" id="aist"></div>
-  </div>
-  <div class="card" id="vxcard">
-    <div class="h">🔒 聲紋版（自己收音、沒有嗶聲、免持時只聽我）</div>
-    <div class="ns" id="vxst"></div>
+    <style>#aist{display:none} #mode{max-width:100%} .vxg{font-weight:800;color:#5b3a8c;border-top:2px solid #ece4f7;margin-top:12px;padding-top:8px} #vxadv{border:none;padding:0;margin:10px 0 0} #vxadv summary{color:#7a6a55;font-weight:700}</style>
     <div class="ns" id="vxs" style="font-size:16px;color:#3d2466;font-weight:700;min-height:1.4em"></div>
     <div style="height:6px;background:#ece4f7;border-radius:3px;overflow:hidden;margin:4px 0"><div id="vxl" style="height:6px;width:0;background:#5b3a8c"></div></div>
+    <div class="ns" id="vxst"></div>
     <div class="ns" id="vxh"></div>
-    <div class="wk"><button id="vxlearn" class="sm" type="button">📚 預習十份（跟講用，約 1–2 分鐘）</button></div>
-    <details id="vxset"><summary>⚙ 聲紋版設定</summary>
-      <div class="wk"><label><input type="checkbox" id="vxuse" checked> 用聲紋版收音（關掉＝跟原本那一頁一樣）</label></div>
-      <div class="wk">語音轉文字<select id="vxp"><option value="groq">Groq（最快，預設）</option><option value="openai">OpenAI</option></select></div>
-      <div class="wk">金鑰<input type="password" id="vxk" autocomplete="off"></div>
-      <div class="wk">模型<input type="text" id="vxm" autocomplete="off"></div>
-      <div class="wk"><button id="vxtest" class="sm" type="button">測試轉文字</button><button id="vxkdel" class="sm" type="button">清除金鑰</button></div>
-      <div class="wk">理解指令用<select id="vxllm"><option value="claude">Claude（下面「Claude 設定」選的模型）</option><option value="gpt">GPT（用 OpenAI 金鑰）</option></select></div>
-      <div class="wk">GPT 模型<input type="text" id="vxgm" placeholder="gpt-5.4-mini" autocomplete="off"></div>
-      <div class="wk"><button id="vxgtest" class="sm" type="button">測試理解速度</button></div>
-      <div class="wk"><label><input type="checkbox" id="vxon" checked> 免持時只聽我的聲音（聲紋）</label></div>
-      <div class="wk"><label><input type="checkbox" id="vxpar"> ⚡ 聲紋和轉文字同時做（快約半秒；但別人的聲音也會送去轉文字）</label></div>
-      <div class="wk"><button id="vxload" class="sm" type="button">⬇ 下載聲紋模型</button></div>
-      <div class="ns">錄的時候照平常報告的音量，唸：「Brian，下一行。Brian，打開依據。Brian，記一下，這一條大家同意。Brian，跳到直腸癌 A2。」</div>
-      <button id="vxe" class="big" type="button">🎙 錄我的聲音</button>
-      <div class="wk">門檻 <input type="range" id="vxt" min="0.15" max="0.75" step="0.01" style="flex:1"> <b id="vxtv"></b></div>
-      <div class="ns">每句話會顯示相似度分數。自己講的常被擋＝門檻往左調低；別人講的會過＝往右調高。</div>
-      <div class="wk"><button id="vxdel" class="sm" type="button">刪除聲紋</button></div>
-      <div class="ns">聲紋比對在這支手機上做，別人的聲音不會送出去；通過的那一句才送去轉文字。聲紋和金鑰只存在這支手機。</div>
-    </details>
+    <div class="wk"><button id="vxlearn" class="sm" type="button">📚 預習十份（跟講用）</button></div>
+    <div class="ns" id="aist"></div>
   </div>
   <div class="card"><div class="h">🖱 觸控板（螢幕上會出現紅點）</div>
     <div class="padrow"><div id="pad">手指滑動＝移動紅點<br>點一下＝點那個位置</div><div id="sbar">⇕ 上下拉＝捲動</div></div></div>
@@ -116,12 +95,38 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
     <div class="wk"><input type="text" id="askin" placeholder="打字問，或用語音說「Brian，查一下……」"><button id="askgo" class="sm" type="button">查</button></div>
     <div id="askq" class="ns"></div><div id="aska"></div><div id="asks" class="ns"></div>
   </div>
-  <details id="aiset"><summary>🤖 Claude 設定（自然語言＋上網查詢）</summary>
-    <div class="wk"><label><input type="checkbox" id="aion" checked> 用 Claude 理解我說的話（關掉＝只認固定關鍵字）</label></div>
-    <div class="wk">API 金鑰<input type="password" id="ak" placeholder="sk-ant-…（只存在這支手機）" autocomplete="off"></div>
-    <div class="wk">模型<select id="am"><option value="claude-opus-5-5">Opus 5.5（最準，預設）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較快）</option><option value="claude-haiku-5-5">Haiku 5.5（最快、最便宜）</option></select></div>
-    <div class="wk"><button id="aktest" class="sm" type="button">測試</button><button id="akdel" class="sm" type="button">清除金鑰</button></div>
+  <details id="vxset"><summary>⚙ 設定</summary>
+    <div class="ns" id="vxr" style="font-size:16px;color:#3d2466;font-weight:700"></div>
+    <div class="vxg" style="border-top:none;margin-top:4px">① 聽｜語音轉文字</div>
+    <div class="wk">用哪一家<select id="vxp"><option value="groq">Groq（最快）</option><option value="openai">OpenAI</option></select></div>
+    <div class="wk">金鑰<input type="password" id="vxk" autocomplete="off"></div>
+    <div class="wk"><button id="vxtest" class="sm" type="button">測試</button><button id="vxkdel" class="sm" type="button">清除這把金鑰</button></div>
+    <div class="ns">兩家的金鑰都貼，其中一家被限流時會自動換另一家。</div>
+
+    <div class="vxg">② 懂｜理解我說的話</div>
+    <div class="wk"><label><input type="checkbox" id="aion" checked> 聽懂自然語言（關掉＝只認固定關鍵字）</label></div>
+    <div class="wk">用哪一家<select id="vxllm"><option value="claude">Claude</option><option value="gpt">GPT</option></select></div>
+    <div class="wk" id="vxgrow">GPT 模型<input type="text" id="vxgm" placeholder="gpt-5.4-mini" autocomplete="off"></div>
+    <div class="wk">Claude 模型<select id="am"><option value="claude-opus-5-5">Opus 5.5（最準）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較快）</option><option value="claude-haiku-5-5">Haiku 5.5（最快）</option></select></div>
+    <div class="wk">Claude 金鑰<input type="password" id="ak" placeholder="sk-ant-…（只存在這支手機）" autocomplete="off"></div>
+    <div class="wk"><button id="vxgtest" class="sm" type="button">測試速度</button><button id="akdel" class="sm" type="button">清除 Claude 金鑰</button></div>
     <div class="ns" id="aks"></div>
+    <div class="ns">GPT 用 ① 的 OpenAI 金鑰。上網查詢和預習一律用 Claude，所以 Claude 金鑰要留著。</div>
+
+    <div class="vxg">③ 聲紋｜免持時只聽我</div>
+    <div class="wk"><label><input type="checkbox" id="vxon" checked> 只聽我的聲音</label></div>
+    <button id="vxe" class="big" type="button">🎙 錄我的聲音</button>
+    <div class="ns">照平常報告的音量唸：「Brian，下一行。Brian，打開依據。Brian，記一下，這一條大家同意。Brian，跳到直腸癌 A2。」</div>
+    <div class="wk">門檻 <input type="range" id="vxt" min="0.15" max="0.75" step="0.01" style="flex:1"> <b id="vxtv"></b></div>
+    <div class="ns">自己講的常被擋→往左調；別人講的會過→往右調。</div>
+
+    <details id="vxadv"><summary>進階</summary>
+      <div class="wk"><label><input type="checkbox" id="vxuse" checked> 用這一頁自己的收音（關掉＝改用手機內建辨識）</label></div>
+      <div class="wk">轉文字模型<input type="text" id="vxm" autocomplete="off"></div>
+      <div class="wk"><label><input type="checkbox" id="vxpar"> 聲紋和轉文字同時做（別人的聲音也會送去轉文字）</label></div>
+      <div class="wk"><button id="vxload" class="sm" type="button">⬇ 下載聲紋模型</button><button id="vxdel" class="sm" type="button">刪除聲紋</button><button id="aktest" class="sm" type="button">測試 Claude 金鑰</button></div>
+      <div class="ns">聲紋比對在這支手機上做；通過的那一句才送去轉文字。聲紋和金鑰只存在這支手機。</div>
+    </details>
   </details>
   <div class="card">
     <div class="h">📝 這一行的備忘<button id="dict">🎤 口述</button><button class="del" data-t="note" type="button">🗑</button></div>
@@ -626,7 +631,7 @@ window.VX = (() => {
   const SR16 = 16000;
   const STT = { groq:   {url: "https://api.groq.com/openai/v1/audio/transcriptions", model: "whisper-large-v3-turbo"},
                 openai: {url: "https://api.openai.com/v1/audio/transcriptions",   model: "gpt-4o-mini-transcribe"} };
-  const say = t => { $("#vxs").textContent = t; };
+  const say = t => { $("#vxs").textContent = t; const r = $("#vxr"); if (r) r.textContent = t; };
 
   // ---------------------------------------------------------------- Kaldi 式 fbank（80 維、25 ms／10 ms、povey 窗）＋平均值正規化
   const NFFT = 512, FLEN = 400, FSHIFT = 160, NMEL = 80;
@@ -1049,9 +1054,11 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     $("#vxk").value = ""; $("#vxk").placeholder = k ? "已存：…" + k.slice(-4) + "（要換就貼新的）" : pv + " 的金鑰（只存在這支手機）";
     $("#vxe").textContent = vp && !enr.length ? "🎙 重新錄我的聲音（3 段）" : "🎙 錄我的聲音（第 " + (enr.length + 1) + "／3 段，約 6 秒）";
     $("#vxtv").textContent = (+$("#vxt").value).toFixed(2);
-    $("#vxst").textContent = (active() ? "✓ 使用中：自己收音（沒有嗶聲）" : k || k2 ? "已關：用手機內建的語音辨識" : "還沒貼語音轉文字金鑰：用手機內建的語音辨識")
-      + "｜金鑰：" + pv + (k ? " ✓" : " ✗") + "、" + other(pv) + (k2 ? " ✓（備援）" : " ✗")
-      + "｜理解指令：" + (useGpt() ? "GPT" : "Claude") + "｜聲紋：" + (vp ? ($("#vxon").checked ? "已建立，免持時只聽你" : "已建立，但沒開") : "還沒建立") + (sess ? "｜模型已載入" : "");
+    const NM = {groq: "Groq", openai: "OpenAI"}, ck = !!LS.getItem("rtremote_ak");
+    const hear = !$("#vxuse").checked ? "手機內建" : k ? NM[pv] + (k2 ? "（備援 " + NM[other(pv)] + "）" : "") : k2 ? NM[other(pv)] + "（" + NM[pv] + " 沒金鑰）" : "⚠ 沒金鑰，先用手機內建";
+    const und = !$("#aion").checked ? "只認固定關鍵字" : !ck ? "⚠ 沒 Claude 金鑰，只認固定關鍵字" : useGpt() ? "GPT " + ($("#vxgm").value.trim() || "gpt-5.4-mini") : $("#am").selectedOptions[0].textContent.split("（")[0];
+    $("#vxst").textContent = "聽：" + hear + "　懂：" + und + "　聲紋：" + (vp ? ($("#vxon").checked ? "✓ 只聽我" : "已關") : "還沒錄");
+    $("#vxgrow").hidden = $("#vxllm").value !== "gpt";
   }
   function init(){
     { const old = LS.getItem("rtremote_sk"), sp = LS.getItem("rtremote_sp") || "groq"; if (old) { if (!LS.getItem("rtremote_sk_" + sp)) LS.setItem("rtremote_sk_" + sp, old); LS.removeItem("rtremote_sk"); } }
@@ -1069,7 +1076,8 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     $("#vxpar").checked = LS.getItem("rtremote_vxpar") === "1"; $("#vxpar").onchange = () => LS.setItem("rtremote_vxpar", $("#vxpar").checked ? "1" : "0");
     $("#vxlearn").onclick = () => learn(true);
     $("#vxllm").value = LS.getItem("rtremote_llm") || "claude"; $("#vxllm").onchange = () => { LS.setItem("rtremote_llm", $("#vxllm").value); noRE = false; ui(); };
-    $("#vxgm").value = LS.getItem("rtremote_gm") || ""; $("#vxgm").onchange = () => { const v = $("#vxgm").value.trim(); if (v) LS.setItem("rtremote_gm", v); else LS.removeItem("rtremote_gm"); noRE = false; };
+    $("#vxgm").value = LS.getItem("rtremote_gm") || ""; $("#vxgm").onchange = () => { const v = $("#vxgm").value.trim(); if (v) LS.setItem("rtremote_gm", v); else LS.removeItem("rtremote_gm"); noRE = false; ui(); };
+    const ak0 = aiKeyUi; aiKeyUi = function(){ ak0(); ui(); };
     const pc = parseCmd; parseCmd = async words => useGpt() ? gpt(SYS + "\n\n" + ctxStatic(), ctxNow() + "\n\nPresenter said: " + words, SCHEMA) : pc(words);
     $("#vxgtest").onclick = async () => { const who = useGpt() ? "GPT（" + ($("#vxgm").value.trim() || "gpt-5.4-mini") + "）" : "Claude（" + $("#am").selectedOptions[0].textContent.split("（")[0] + "）";
       if ($("#vxllm").value === "gpt" && !keyOf("openai")) { say("要先貼 OpenAI 金鑰（語音轉文字選 OpenAI 那一格）"); return; }
