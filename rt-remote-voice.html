@@ -89,7 +89,7 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
   <details id="vxset"><summary>⚙ 設定</summary>
     <div class="ns" id="vxr" style="font-size:16px;color:#3d2466;font-weight:700"></div>
     <div class="vxg" style="border-top:none;margin-top:4px">① AI 用哪一家（只有跟講模式會用）</div>
-    <div class="gAI"><div class="wk"><select id="vxllm"><option value="gpt">GPT（最快）</option><option value="claude">Claude</option><option value="gemini">Gemini</option></select></div></div>
+    <div class="gAI"><div class="wk"><select id="vxllm"><option value="gpt">GPT（最快）</option><option value="claude">Claude</option><option value="gemini">Gemini</option><option value="live">Gemini Live（即時串流・試驗）</option></select></div></div>
     <div class="ns" id="vxain"></div>
 
     <div class="vxg">② 聲紋｜免持時只聽我</div>
@@ -114,6 +114,8 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
       <div class="wk vxG">OpenAI 金鑰<input type="password" id="vxok" autocomplete="off"></div>
       <div class="wk vxM">Gemini 模型<input type="text" id="vxmm" autocomplete="off"></div>
       <div class="wk vxM">Gemini 金鑰<input type="password" id="vxmk" autocomplete="off"></div>
+      <div class="wk vxL">Live 模型<input type="text" id="vxlm" placeholder="gemini-4-live（留空＝自動）" autocomplete="off"></div>
+      <div class="vxL" style="font-size:14px;color:#6b5a7a;margin:4px 0">試驗功能：聲音一路傳給 Gemini，它聽完直接動作，不先轉文字；固定指令、叫名字也都交給它判斷。連線狀態看最上面那一行的「懂：」。連不上時會自動改用 Gemini 轉文字的做法。</div>
       <div class="wk vxC">Claude 模型<select id="am"><option value="claude-opus-5-5">Opus 5.5（最準）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較快）</option><option value="claude-haiku-5-5">Haiku 5.5（最快）</option></select></div>
       <div class="wk vxC">Claude 金鑰<input type="password" id="ak" placeholder="sk-ant-…（只存在這支手機）" autocomplete="off"></div>
       <div class="wk"><button id="vxgtest" class="sm" type="button">比速度（有金鑰的都測）</button><button id="akdel" class="sm vxC" type="button">清除 Claude 金鑰</button><button id="aktest" type="button" hidden></button></div>
@@ -812,6 +814,7 @@ window.VX = (() => {
       if (r.tx) handle(r.tx); meta = {}; }).catch(e => say("⚠ " + e.message));
   }
   async function work(pcm, check, pre){
+    if (liveOn()) return liveSeg(pcm, check, pre);
     let tag = "", early = null;
     if (check && enrolled()) { if ($("#vxpar").checked) { early = stt(pcm); early.catch(() => {}); }
       const r = (pre && await pre) || await scoreOf(pcm); if (!r || r.sc < 0) return null;
@@ -855,10 +858,12 @@ window.VX = (() => {
     vadSink = vadMake(); sinks.add(vadSink); listening = true;
     if ($("#mode").value === "follow" && revised().length && !hintsOf(curProto, revised())) learn(false);
     $("#vc").classList.add("on"); $("#vc").textContent = "⏹ 停止聽指令"; $("#vcs").textContent = "聆聽中（聲紋版）…";
+    liveSync();
   }
   function stop(){
     if (!listening) return; listening = false; sinks.delete(vadSink); vadSink = null;
     $("#vc").classList.remove("on"); $("#vc").textContent = "🎙 開始聽指令"; $("#vxl").style.width = "0";
+    liveSync();
   }
 
   // ---------------------------------------------------------------- 按住說話（自己收音，沒有嗶聲）
@@ -947,7 +952,7 @@ window.VX = (() => {
   const ctxS = () => "Protocols in screen order, numbered (第一份 = 1, 第二份 = 2, 第三份 = 3 ...; 下一份 / 上一份 = protoStep): " + PROTOS.map((x, i) => (i + 1) + ". " + x[0] + " (" + x[1] + ")").join("; ") + "\n" + ctxStatic();
   let noRE = false, claudeCmd = null;
   const hasAI = () => useGpt() || useGem() || !!LS.getItem("rtremote_ak");
-  const useGem = () => $("#vxllm").value === "gemini" && !!keyOf("gemini");
+  const useGem = () => ($("#vxllm").value === "gemini" || $("#vxllm").value === "live") && !!keyOf("gemini");
   const useJ = () => useGpt() || useGem(), jcall = (system, user, schema) => useGem() ? gem(system, user, schema) : gpt(system, user, schema);
   const GEM = "https://generativelanguage.googleapis.com/v1beta/", GEM_DEF = "gemini-3.5-flash-lite";
   const gemModel = () => $("#vxmm").value.trim() || LS.getItem("rtremote_gem_auto") || GEM_DEF;
@@ -1210,15 +1215,95 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
 
   // ---------------------------------------------------------------- 設定介面
   const active = () => !!$("#vxuse").checked && !!(keyOf($("#vxp").value) || keyOf(other($("#vxp").value)));
+  // ---------------------------------------------------------------- Gemini Live（試驗）：聲音一路串流給 Gemini，它聽完直接回要做的動作，不先轉文字
+  const LIVE_DEF = "gemini-4-live", LIVE_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
+  const liveSel = () => $("#vxllm").value === "live";
+  const useLive = () => liveSel() && !!keyOf("gemini") && $("#mode").value === "follow";
+  let lws = null, lReady = false, lTry = 0, lRe = [], lHeard = "", lLast = 0, lT0 = 0, lSink = null, lTimer = null, lState = "", vpLast = null, vpPend = 0;
+  const liveOn = () => useLive() && !!lws && lReady;
+  const liveModel = () => $("#vxlm").value.trim() || LS.getItem("rtremote_live_auto") || LIVE_DEF;
+  const lset = t => { lState = t; ui(); };
+  const LIVE_FN = {name: "screen", description: "Carry out actions on the presentation screen.", parameters: {type: "OBJECT", required: ["actions"], properties: {
+    heard: {type: "STRING", description: "What the presenter just said, word for word."},
+    actions: {type: "ARRAY", items: {type: "OBJECT", required: ["op", "src"], properties: {op: {type: "STRING", enum: OPS}, src: {type: "STRING", enum: ["command", "follow"]},
+      d: {type: "INTEGER"}, proto: {type: "STRING"}, label: {type: "STRING"}, id: {type: "STRING"}, text: {type: "STRING"}}}}}}};
+  const liveSys = () => SYS + FSYS + "\n\nYou are connected to the presenter's live microphone. Never speak and never answer in words. Your only output is calls to the function `screen`: its `actions` argument is the actions array described above, and `heard` is what the presenter said. Call it once for each request, or once when the talk moves to another line. When what you hear needs no action, do nothing at all. Other people in the room may talk; act only on the presenter.\n\n" + ctxS() + "\n\n" + ctxNow();
+  async function livePick(){
+    const r = await fetch(GEM + "models?pageSize=200", {headers: {"x-goog-api-key": keyOf("gemini")}}), j = await r.json().catch(() => ({})), now = liveModel();
+    const ver = n => { const m = /gemini-(\d+(?:\.\d+)?)/.exec(n); return m ? +m[1] : 0; };
+    const c = (j.models || []).filter(x => (x.supportedGenerationMethods || []).indexOf("bidiGenerateContent") >= 0).map(x => String(x.name || "").replace(/^models\//, "")).filter(n => !/translate|thinking|tts|image/i.test(n) && n !== now);
+    c.sort((a, b) => ver(b) - ver(a) || a.length - b.length);
+    if (c[0]) LS.setItem("rtremote_live_auto", c[0]); return c[0] || "";
+  }
+  function liveOpen(){
+    if (lws || !listening || !useLive()) return;
+    let ws; try { ws = new WebSocket(LIVE_URL + "?key=" + encodeURIComponent(keyOf("gemini"))); } catch(e){ lset("⚠ 連不上（" + e.message + "）"); return; }
+    lws = ws; lReady = false; lset("連線中…");
+    const setup = {model: "models/" + liveModel(), generationConfig: {responseModalities: ["AUDIO"]}, systemInstruction: {parts: [{text: liveSys()}]}, tools: [{functionDeclarations: [LIVE_FN]}], inputAudioTranscription: {}};
+    if (lTry < 1) setup.realtimeInputConfig = {automaticActivityDetection: {silenceDurationMs: 500}};
+    ws.onopen = () => ws.send(JSON.stringify({setup: setup}));
+    ws.onmessage = async ev => { if (ws !== lws) return; let j; try { j = JSON.parse(typeof ev.data === "string" ? ev.data : await ev.data.text()); } catch(e){ return; } liveMsg(ws, j).catch(e => { $("#vcs").textContent = "⚠ Gemini Live：" + e.message; }); };
+    ws.onerror = () => {};
+    ws.onclose = ev => { if (ws !== lws) return; const was = lReady; lws = null; lReady = false;
+      if (!listening || !useLive()) { lset(""); return; }
+      const why = ev.code + (ev.reason ? " " + String(ev.reason).slice(0, 110) : "");
+      if (was) { lRe = lRe.filter(t => Date.now() - t < 60000); lRe.push(Date.now());
+        if (lRe.length > 6) { lset("⚠ 一直斷線（" + why + "），這段時間改用 Gemini 轉文字"); return; }
+        lTry = 0; lset("重新連線…"); lTimer = setTimeout(liveOpen, 400); return; }
+      lTry++; lset("⚠ 連不上（" + why + "）");
+      if (lTry === 1) lTimer = setTimeout(liveOpen, 300);
+      else if (lTry === 2 && !$("#vxlm").value.trim()) livePick().then(pk => { if (pk) liveOpen(); }).catch(() => {}); };
+  }
+  async function liveMsg(ws, j){
+    if (j.setupComplete) { lReady = true; lTry = 0; lset("已連上"); return; }
+    if (j.goAway) { try { ws.close(); } catch(e){} return; }
+    const sc = j.serverContent;
+    if (sc && sc.inputTranscription && sc.inputTranscription.text) { if (!lHeard || Date.now() - lLast > 3500) { lHeard = ""; lT0 = Date.now(); }
+      lLast = Date.now(); lHeard += sc.inputTranscription.text; say("聽到：" + s2t(lHeard) + "（Gemini Live）"); }
+    if (j.toolCall) { for (const c of (j.toolCall.functionCalls || [])) { let res = "ok";
+        try { res = await liveRun(c.args || {}); } catch(e){ res = "error: " + e.message; $("#vcs").textContent = "⚠ " + e.message; }
+        if (ws === lws && ws.readyState === 1) ws.send(JSON.stringify({toolResponse: {functionResponses: [{id: c.id, name: c.name, response: {result: res, screen: ctxNow(), scheduling: "SILENT"}}]}})); }
+      lHeard = ""; }
+    else if (sc && sc.turnComplete) lHeard = "";
+  }
+  async function liveRun(args){
+    const heard = s2t(String(lHeard || args.heard || "").trim()), t0 = lLast || Date.now();
+    let acts = (Array.isArray(args.actions) ? args.actions : []).filter(a => a && OPS.indexOf(a.op) >= 0).map(a => ({op: a.op, src: a.src === "command" ? "command" : "follow", d: a.d | 0, proto: a.proto || "", label: a.label || "", id: a.id || "", text: a.text || ""}));
+    if ($("#vxon").checked && enrolled()) { const fresh = () => !vpPend && vpLast && Date.now() - vpLast.t < 8000;
+      for (let i = 0; i < 20 && !fresh(); i++) await new Promise(r => setTimeout(r, 100));
+      if (!(fresh() && vpLast.ok)) { say("🔒 " + (vpLast && fresh() ? vpLast.sc.toFixed(2) + " " : "") + "✗ 不像你的聲音，略過（聽到：" + heard + "）"); return "ignored: not the presenter's voice"; } }
+    acts = acts.filter(a => a.src === "command" || SAFE.indexOf(a.op) >= 0 || (FOK.indexOf(a.op) >= 0 && !(a.op === "go" && a.id === live.id)));
+    await directRun({heard: heard, actions: acts}, Date.now() - t0);
+    return acts.length ? "done" : "nothing done";
+  }
+  async function liveSeg(pcm, check, pre){    // 串流時這一段不轉文字，只在手機上驗聲紋，給 Gemini 回來的動作把關
+    if (!(check && enrolled())) return null; vpPend++;
+    try { const r = (pre && await pre) || await scoreOf(pcm); if (r && r.sc >= 0) vpLast = {ok: r.sc >= +$("#vxt").value, sc: r.sc, t: Date.now()}; } catch(e){} finally { vpPend--; }
+    return null;
+  }
+  function liveSinkMake(){ let parts = [], n = 0;
+    return b => { if (!lReady || !lws || lws.readyState !== 1 || dictOn) { parts = []; n = 0; return; }
+      parts.push(b); n += b.length; if (n < 1600) return;
+      const pcm = join(parts), i16 = new Int16Array(pcm.length); parts = []; n = 0;
+      for (let i = 0; i < pcm.length; i++) { const v = Math.max(-1, Math.min(1, pcm[i])); i16[i] = v < 0 ? v * 32768 : v * 32767; }
+      lws.send(JSON.stringify({realtimeInput: {audio: {data: b64(i16.buffer), mimeType: "audio/pcm;rate=16000"}}})); };
+  }
+  function liveSync(fresh){                // 開始聽／停止／換模式／換 AI／換癌別時呼叫：該連就連，該斷就斷
+    clearTimeout(lTimer); const want = listening && useLive();
+    if (lws && (!want || fresh)) { const w = lws; lws = null; lReady = false; try { w.close(); } catch(e){} }
+    if (!want) { if (lSink) { sinks.delete(lSink); lSink = null; } lState = ""; ui(); return; }
+    if (!lSink) { lSink = liveSinkMake(); sinks.add(lSink); }
+    if (!lws) { lTry = 0; lRe = []; liveOpen(); }
+  }
   function ui(){
     const pv = $("#vxp").value, k = keyOf(pv), k2 = keyOf(other(pv)), vp = !!enrolled();
     $("#vxk").value = ""; $("#vxk").placeholder = k ? "已存：…" + k.slice(-4) + "（要換就貼新的）" : pv + " 的金鑰（只存在這支手機）";
     $("#vxe").textContent = vp && !enr.length ? "🎙 重新錄我的聲音（3 段）" : "🎙 錄我的聲音（第 " + (enr.length + 1) + "／3 段，約 6 秒）";
     $("#vxtv").textContent = (+$("#vxt").value).toFixed(2);
     const NM = {groq: "Groq", openai: "OpenAI", gemini: "Gemini"}, ck = !!LS.getItem("rtremote_ak");
-    const hear = !$("#vxuse").checked ? "手機內建" : k ? NM[pv] + (k2 ? "（備援 " + NM[other(pv)] + "）" : "") : k2 ? NM[other(pv)] + "（" + NM[pv] + " 沒金鑰）" : "⚠ 沒金鑰，先用手機內建";
+    const hear = (liveSel() && !!keyOf("gemini") && $("#mode").value === "follow" && lReady) ? "Gemini Live 直接聽" : !$("#vxuse").checked ? "手機內建" : k ? NM[pv] + (k2 ? "（備援 " + NM[other(pv)] + "）" : "") : k2 ? NM[other(pv)] + "（" + NM[pv] + " 沒金鑰）" : "⚠ 沒金鑰，先用手機內建";
     const sel = $("#vxllm").value, gsel = sel === "gpt", ok = keyOf("openai"), mk = keyOf("gemini");
-    const und = $("#mode").value !== "follow" ? "固定指令（不用 AI）" : useGem() ? "Gemini " + gemModel() : useGpt() ? "GPT " + ($("#vxgm").value.trim() || "gpt-5.4-mini") : ck ? (sel !== "claude" ? "Claude " : "") + $("#am").selectedOptions[0].textContent.split("（")[0] + (sel === "gpt" ? "（沒 OpenAI 金鑰）" : sel === "gemini" ? "（沒 Gemini 金鑰）" : "") : "⚠ 沒有 AI 金鑰，只認固定指令";
+    const und = $("#mode").value !== "follow" ? "固定指令（不用 AI）" : useLive() ? "Gemini Live " + liveModel() + "（" + (lState || "按「開始聽指令」才連線") + "）" : useGem() ? "Gemini " + gemModel() : useGpt() ? "GPT " + ($("#vxgm").value.trim() || "gpt-5.4-mini") : ck ? (sel !== "claude" ? "Claude " : "") + $("#am").selectedOptions[0].textContent.split("（")[0] + (sel === "gpt" ? "（沒 OpenAI 金鑰）" : (sel === "gemini" || sel === "live") ? "（沒 Gemini 金鑰）" : "") : "⚠ 沒有 AI 金鑰，只認固定指令";
     $("#vxmk").value = ""; $("#vxmk").placeholder = mk ? "已存：…" + mk.slice(-4) + "（要換就貼新的）" : "Gemini 金鑰（只存在這支手機）"; $("#vxmm").placeholder = LS.getItem("rtremote_gem_auto") || GEM_DEF;
     $("#vxok").value = ""; $("#vxok").placeholder = ok ? "已存：…" + ok.slice(-4) + "（要換就貼新的）" : "sk-…（只存在這支手機）";
     $("#vxst").textContent = "聽：" + hear + "　懂：" + und + "　聲紋：" + (vp ? ($("#vxon").checked ? "✓ 只聽我" : "已關") : "還沒錄");
@@ -1227,7 +1312,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     $("#vxlearn").disabled = !fol; $("#vxlearn").classList.toggle("vxoff", !fol);
     $("#vxain").textContent = fol ? "" : "現在的模式只認固定指令，不用 AI，所以上面鎖住。要用 AI 請把模式改成「🎧 跟講」。";
     $("#vxvpn").textContent = $("#mode").value === "ptt" ? "「按住說話」是你自己按鍵，不檢查聲紋。" : "";
-    document.querySelectorAll("#vxset .vxG").forEach(e => { e.hidden = sel !== "gpt"; }); document.querySelectorAll("#vxset .vxC").forEach(e => { e.hidden = sel !== "claude"; }); document.querySelectorAll("#vxset .vxM").forEach(e => { e.hidden = sel !== "gemini"; });
+    document.querySelectorAll("#vxset .vxG").forEach(e => { e.hidden = sel !== "gpt"; }); document.querySelectorAll("#vxset .vxC").forEach(e => { e.hidden = sel !== "claude"; }); document.querySelectorAll("#vxset .vxM").forEach(e => { e.hidden = sel !== "gemini" && sel !== "live"; }); document.querySelectorAll("#vxset .vxL").forEach(e => { e.hidden = sel !== "live"; });
   }
   async function diag(){                   // 逐關檢查：電腦 → 麥克風 → 聲紋 → 轉文字 → AI，哪一關不行就寫出來
     const btn = $("#vxdiag"), out = $("#vxdres"), rows = [], add = t => { rows.push(t); out.textContent = rows.join("\n"); }, W = ms => new Promise(r => setTimeout(r, ms));
@@ -1302,9 +1387,11 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     if (!LS.getItem("rtremote_am")) { LS.setItem("rtremote_am", "claude-haiku-5-5"); $("#am").value = "claude-haiku-5-5"; }      // 這一頁預設用最快的 Haiku
     $("#vxdir").checked = false; $("#vxdir").onchange = () => { LS.setItem("rtremote_dir", $("#vxdir").checked ? "1" : "0"); dirOff = false; dirFail = 0; ui(); };
     $("#vxam").value = LS.getItem("rtremote_audm_own") || ""; $("#vxam").onchange = () => { const v = $("#vxam").value.trim(); if (v) LS.setItem("rtremote_audm_own", v); else LS.removeItem("rtremote_audm_own"); dirOff = false; dirFail = 0; };
-    $("#vxllm").value = LS.getItem("rtremote_llm") || "gpt"; $("#vxllm").onchange = () => { LS.setItem("rtremote_llm", $("#vxllm").value); noRE = false; ui(); };
+    $("#vxllm").value = LS.getItem("rtremote_llm") || "gpt"; $("#vxllm").onchange = () => { LS.setItem("rtremote_llm", $("#vxllm").value); noRE = false; ui(); liveSync(true); };
+    $("#vxlm").value = LS.getItem("rtremote_lm") || ""; $("#vxlm").onchange = () => { const v = $("#vxlm").value.trim(); if (v) LS.setItem("rtremote_lm", v); else LS.removeItem("rtremote_lm"); ui(); liveSync(true); };
+    $("#mode").addEventListener("change", () => setTimeout(() => liveSync(), 50));
     $("#vxmm").value = LS.getItem("rtremote_mm") || ""; $("#vxmm").onchange = () => { const v = $("#vxmm").value.trim(); if (v) LS.setItem("rtremote_mm", v); else LS.removeItem("rtremote_mm"); gemNoSchema = false; ui(); };
-    $("#vxmk").onchange = () => { const v = $("#vxmk").value.trim(); if (v) { LS.setItem("rtremote_sk_gemini", v); LS.removeItem("rtremote_gem_auto"); sayG("Gemini 金鑰已存在這支手機。按「比速度」試試看。"); } ui(); };
+    $("#vxmk").onchange = () => { const v = $("#vxmk").value.trim(); if (v) { LS.setItem("rtremote_sk_gemini", v); LS.removeItem("rtremote_gem_auto"); LS.removeItem("rtremote_live_auto"); setTimeout(() => liveSync(true), 50); sayG("Gemini 金鑰已存在這支手機。按「比速度」試試看。"); } ui(); };
     $("#vxgm").value = LS.getItem("rtremote_gm") || ""; $("#vxgm").onchange = () => { const v = $("#vxgm").value.trim(); if (v) LS.setItem("rtremote_gm", v); else LS.removeItem("rtremote_gm"); noRE = false; ui(); };
     if (!aiKeyUi.__vx) { const ak0 = aiKeyUi; aiKeyUi = function(){ ak0(); ui(); }; aiKeyUi.__vx = 1; }
     if (!claudeCmd) { const pc = parseCmd; claudeCmd = pc; parseCmd = async words => useJ() ? jcall(cmdSys(), cmdUser(words), SCHEMA) : pc(words); }
@@ -1324,7 +1411,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
         rows.push(res.length ? "🏆 最快：" + res[0][0] + "。要用它就在 ① 選。" : "沒有一家答對，設定沒有更動。"); sayG(rows.join("\n")); }
       finally { btn.disabled = false; } };
     if (!saveNote.__vx) { const sn0 = saveNote; saveNote = function(ta, ns){ if (ta && ta.id === "note" && ta.value.trim()) openedNote = ""; return sn0(ta, ns); }; saveNote.__vx = 1; }
-    if (!loadProto.__vx) { const lp = loadProto; loadProto = async function(pr){ await lp(pr); hintUi(); if (listening && $("#mode").value === "follow" && revised().length && !hintsOf(curProto, revised())) learn(false); }; loadProto.__vx = 1; }
+    if (!loadProto.__vx) { const lp = loadProto; loadProto = async function(pr){ await lp(pr); hintUi(); if (lws) liveSync(true); if (listening && $("#mode").value === "follow" && revised().length && !hintsOf(curProto, revised())) learn(false); }; loadProto.__vx = 1; }
     { const log = [], box = $("#vxlog"), SKIP = /^(聆聽中|載入聲紋模型|✓ 聲紋模型已載入|🤔 判斷中|測 |🔴)/;
       const add = (k, el) => new MutationObserver(() => { const t = el.textContent.trim(); if (!t || SKIP.test(t) || (log.length && log[log.length - 1].t === t)) return;
         log.push({k, t, at: new Date().toTimeString().slice(0, 8)}); if (log.length > 16) log.shift();
@@ -1349,7 +1436,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     modelCached().then(c => { $("#vxload").textContent = c ? "載入聲紋模型（已下載過）" : "⬇ 下載聲紋模型（約 28 MB，只需一次，建議用 Wi-Fi）"; });
     ui();
   }
-  return {active, dict, quick: tx => quickNote(tx) || quickProto(tx), follow, learn, _hint: hint, _followCmd: followCmd, _match: localMatch, _build: build, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _audio: audioCmd, _ask: gptAsk, _vad: vadMake, _s2t: s2t, _wav: wav};
+  return {_live: {msg: (j) => liveMsg(lws, j), state: () => ({ready: lReady, open: !!lws, st: lState, vp: vpLast}), setVp: v => { vpLast = v; }}, active, dict, quick: tx => quickNote(tx) || quickProto(tx), follow, learn, _hint: hint, _followCmd: followCmd, _match: localMatch, _build: build, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _audio: audioCmd, _ask: gptAsk, _vad: vadMake, _s2t: s2t, _wav: wav};
 })();
 VX.init();
 </script>
