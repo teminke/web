@@ -895,12 +895,22 @@ window.VX = (() => {
     if (body.length < 2) { if (meta.byLen) { noteOpen = true; noteMode = true; } else noteArm = Date.now(); $("#vcs").textContent = "📝 請說要記的內容…"; return true; }
     noteOpen = !!meta.byLen; if (meta.byLen) noteMode = true; noteAdd(body, tx); return true;
   }
-  const SWITCH = /換到|切到|跳到|換成|進入|接著|接下來|再來|來看|開始報告|go to|switch to|move on|next is|now/i;
+  const SWITCH = /換到|切到|跳到|轉到|轉去|轉成|換去|切換|回到|換成|進入|接著|接下來|再來|來看|開始報告|go to|switch to|move on|next is|now/i;
+  const CN = {"一": 1, "二": 2, "兩": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10};
+  function ordProto(tx){                   // 「第三份」「第 3 篇」「最後一份」-> 那一份的代號
+    if (/最後一?[份篇]/.test(tx)) return PROTOS[PROTOS.length - 1][0];
+    const m = /第\s*(10|[1-9]|[一二兩三四五六七八九十])\s*(?:[份篇]|個\s*(?:protocol|癌別|部分))/i.exec(tx); if (!m) return "";
+    const n = CN[m[1]] || +m[1], pr = PROTOS[n - 1]; return pr ? pr[0] : "";
+  }
   function quickProto(tx){
-    if (paused || !SWITCH.test(tx)) return false;
-    const hs = scan(tx); if (hs.length !== 1 || hs[0].act.op !== "proto") return false;
-    if (/[AB]\s?\d/i.test(tx) || hs[0].act.proto === (live.proto || curProto)) return false;
-    const r = run(hs[0], tx); $("#vcs").textContent = "⚡ " + (r || "") + "　（聽到：" + tx.slice(-40) + "）"; if (navigator.vibrate) navigator.vibrate(40); return true;
+    if (paused) return false;
+    const hs = scan(tx), ord = ordProto(tx), named = hs.filter(h => h.act.op === "proto");
+    if (/[AB]\s?\d/i.test(tx) || hs.some(h => h.act.op !== "proto") || named.length > 1) return false;
+    const key = named.length ? named[0].act.proto : ord; if (!key || (named.length && ord && ord !== key)) return false;
+    if (!SWITCH.test(tx) && !(ord && norm(tx).length <= 8)) return false;
+    const pr = PROTOS.find(x => x[0] === key);
+    if (key === (live.proto || curProto)) { $("#vcs").textContent = "✓ 已經在 " + pr[1] + " 了（聽到：" + tx.slice(-40) + "）"; return true; }
+    const r = run({act: {op: "proto", proto: key}, say: "換到 " + pr[1], text: ""}, tx); $("#vcs").textContent = "⚡ " + (r || "") + "　（聽到：" + tx.slice(-40) + "）"; if (navigator.vibrate) navigator.vibrate(40); return true;
   }
   async function cmdNow(tx){                // 聽起來像指令的句子不排隊，馬上問 Claude
     const t0 = Date.now(); $("#vcs").textContent = "🤔 判斷中…（聽到：" + tx.slice(-40) + "）";
@@ -913,6 +923,7 @@ window.VX = (() => {
   }
 
   // ---------------------------------------------------------------- 理解指令也可以改用 GPT（沿用 OpenAI 那一把金鑰；上網查詢和預習仍用 Claude）
+  const ctxS = () => "Protocols in screen order, numbered (第一份 = 1, 第二份 = 2, 第三份 = 3 ...; 下一份 / 上一份 = protoStep): " + PROTOS.map((x, i) => (i + 1) + ". " + x[0] + " (" + x[1] + ")").join("; ") + "\n" + ctxStatic();
   let noRE = false, claudeCmd = null;
   const hasAI = () => useGpt() || !!LS.getItem("rtremote_ak");
   const useGpt = () => $("#vxllm").value === "gpt" && !!keyOf("openai");
@@ -967,7 +978,7 @@ INPUT FORMAT: this time the presenter's words arrive as AUDIO, not text. Listen 
     const cands = own ? [own] : (known ? [known] : []).concat(AUD.filter(x => x !== known));
     let last = "";
     for (const model of cands) {
-      const body = {model, modalities: ["text"], messages: [{role: "system", content: SYS + ASYS + "\n\n" + ctxStatic()},
+      const body = {model, modalities: ["text"], messages: [{role: "system", content: SYS + ASYS + "\n\n" + ctxS()},
           {role: "user", content: [{type: "text", text: ctxNow() + "\n\nThe presenter's words are in the audio that follows."}, {type: "input_audio", input_audio: {data, format: "wav"}}]}],
         tools: [{type: "function", function: {name: "screen_actions", description: "Report what the presenter said and the screen actions to run.", parameters: ASCHEMA}}],
         tool_choice: {type: "function", function: {name: "screen_actions"}}};
@@ -995,14 +1006,19 @@ INPUT FORMAT: this time the presenter's words arrive as AUDIO, not text. Listen 
   // ---------------------------------------------------------------- 跟講模式：不用叫名字，Claude 判斷講到哪一行就把畫面移過去
   const FSYS = `
 
-FOLLOW MODE IS ON. Most of what you hear now is not a command. The presenter is presenting the protocol to the audience line by line, in Mandarin mixed with English, and only the presenter's own voice reaches you. Your main job is to keep the highlighted line on the line the presenter is talking about.
+FOLLOW MODE IS ON. Only the presenter's own voice reaches you (other voices are filtered out before you), and the presenter is presenting the protocols to the audience line by line, in Mandarin mixed with English. Each piece of speech is one of two things. Decide which first.
+
+1. A request for something to happen on the screen, in any wording, with or without a name. How it sounds: 螢幕轉到第三份, 換到乳癌, 幫我…, 我們來看…, 給大家看…, 回到…, 把…打開 / 關掉 / 放大, 可以把依據開出來嗎, 往下一點, 記一下…, 查一下…, or the same in English. Carry it out with the matching ops and mark each of those actions src "command". Indirect or polite wording is still a request. For requests, the earlier rule "when in doubt, return no actions" does not apply: a request that gets no action forces the presenter to repeat it in front of the audience, which is the worst outcome here. If one detail is unclear, do the closest sensible thing rather than nothing. A protocol named by position (第三份, the third one) means that number in the numbered protocol list. Do what was asked and nothing extra.
+
+2. Presenting or discussing the content. Then keep the highlighted line on the line the presenter is talking about, and mark those actions src "follow".
 - Compare what was just said (with the recent speech given as context) against the line list. The lines are in English and the presenter paraphrases them in Mandarin, so match by meaning: stage, dose and fraction numbers, anatomy, drug or trial names, section names, revision labels.
-- If the presenter has clearly started on a different line from the current one, return one go action for that line (or label, when they name a label). Use line or item with d=1 only when they say to move on (下一個, 接下來, 再來 with nothing more specific).
-- Presentations run from top to bottom. Expect the next revised item or a line shortly after the current one. Jump backwards or far ahead only when the words clearly point there. A passing mention of another line is not a move.
-- If the presenter is still on the current line, is making a general remark, is answering a colleague, or you cannot tell, return no actions. A wrong jump in front of the audience is worse than a late one.
-- Speech arrives in short pieces that may be cut mid-sentence; a piece alone can be too little to act on, and that is fine.
-- Explicit instructions still work, without any name: 打開依據, 關掉, 下一項, 記一下…, 查一下…, 換到乳癌. Carry them out as usual. Use note only when the presenter asks to record something (記一下, 備忘, 寫下來). Use delNote, clickHere, proto, protoStep, pause, ask, ref, img, zoom and top only on a clear instruction.
-- src: for every action, "command" when the presenter asked for it, "follow" when you inferred it from the presentation.`;
+- If the presenter has clearly started on a different line from the current one, return one go action for that line (or label, when they name a label). Use line or item with d=1 when they move on without saying where (下一個, 接下來, 再來).
+- Presentations run from top to bottom. Expect the next revised item or a line shortly after the current one. Jump backwards or far ahead only when the words clearly point there. A passing mention of another line or another protocol is not a move.
+- If the presenter is still on the current line or is making a general remark, return no actions. A wrong jump in front of the audience is worse than a late one.
+- Never infer note, delNote, clickHere, ask, pause, proto or protoStep from presentation content; those need a request as in 1.
+
+Speech arrives in short pieces that may be cut mid-sentence; a piece alone can be too little to act on, and that is fine.
+src: required on every action, "command" for 1 and "follow" for 2.`;
   const FSCHEMA = JSON.parse(JSON.stringify(SCHEMA));
   FSCHEMA.properties.actions.items.required.push("src"); FSCHEMA.properties.actions.items.properties.src = {type: "string", enum: ["command", "follow"]};
   const SAFE = ["ref", "close", "img", "top", "scroll", "zoom"];
@@ -1011,10 +1027,10 @@ FOLLOW MODE IS ON. Most of what you hear now is not a command. The presenter is 
   let fBuf = [], fBusy = false, fHist = [];
   async function followCmd(words, trust){
     const user = ctxNow() + (fHist.length ? "\n\nRecent speech (context only, already handled): " + fHist.join(" / ") : "") + "\n\nJust said: " + words;
-    if (useGpt()) { const o = await gpt(SYS + FSYS + "\n\n" + ctxStatic(), user, FSCHEMA);
+    if (useGpt()) { const o = await gpt(SYS + FSYS + "\n\n" + ctxS(), user, FSCHEMA);
       o.actions = o.actions.filter(a => a.src === "command" || SAFE.indexOf(a.op) >= 0 || (trust && TOK.indexOf(a.op) >= 0) || (FOK.indexOf(a.op) >= 0 && !(a.op === "go" && a.id === live.id))); return o; }
     const j = await claude({max_tokens: 4000, output_config: {effort: "low", format: {type: "json_schema", schema: FSCHEMA}},
-      system: [{type: "text", text: SYS + FSYS}, {type: "text", text: ctxStatic(), cache_control: {type: "ephemeral"}}],
+      system: [{type: "text", text: SYS + FSYS}, {type: "text", text: ctxS(), cache_control: {type: "ephemeral"}}],
       messages: [{role: "user", content: ctxNow() + (fHist.length ? "\n\nRecent speech (context only, already handled): " + fHist.join(" / ") : "") + "\n\nJust said: " + words}]});
     if (j.stop_reason === "max_tokens") throw new Error("回答被截斷");
     const o = JSON.parse(textOf(j));
@@ -1091,7 +1107,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     if (Date.now() - lastMove < 2500 && best.s < 7) return null;
     return {id: best.r.id, label: best.r.label, score: best.s};
   }
-  const CMDISH = /依據|打開|開啟|關掉|關閉|記一下|備忘|寫下|查一下|搜尋|換到|切到|跳到|放大|縮小|大圖|刪除|最上面|下一|上一|reference|open|close|note/i;
+  const CMDISH = /依據|打開|開啟|關掉|關閉|記一下|備忘|寫下|查一下|搜尋|換到|切到|跳到|轉到|轉去|切換|回到|螢幕|畫面|幫我|麻煩|給大家看|第.{1,2}[份篇]|放大|縮小|大圖|刪除|最上面|下一|上一|reference|open|close|note/i;
   async function pump(){
     fBusy = true;
     while (fBuf.length) { const now = fBuf.join(" "); fBuf = []; const t0 = Date.now();
@@ -1234,7 +1250,7 @@ const gsel = $("#vxllm").value === "gpt", ok = keyOf("openai");
     $("#vxllm").value = LS.getItem("rtremote_llm") || "gpt"; $("#vxllm").onchange = () => { LS.setItem("rtremote_llm", $("#vxllm").value); noRE = false; ui(); };
     $("#vxgm").value = LS.getItem("rtremote_gm") || ""; $("#vxgm").onchange = () => { const v = $("#vxgm").value.trim(); if (v) LS.setItem("rtremote_gm", v); else LS.removeItem("rtremote_gm"); noRE = false; ui(); };
     if (!aiKeyUi.__vx) { const ak0 = aiKeyUi; aiKeyUi = function(){ ak0(); ui(); }; aiKeyUi.__vx = 1; }
-    if (!claudeCmd) { const pc = parseCmd; claudeCmd = pc; parseCmd = async words => useGpt() ? gpt(SYS + "\n\n" + ctxStatic(), ctxNow() + "\n\nPresenter said: " + words, SCHEMA) : pc(words); }
+    if (!claudeCmd) { const pc = parseCmd; claudeCmd = pc; parseCmd = async words => useGpt() ? gpt(SYS + "\n\n" + ctxS(), ctxNow() + "\n\nPresenter said: " + words, SCHEMA) : pc(words); }
     $("#vxgtest").onclick = async () => { const who = useGpt() ? "GPT（" + ($("#vxgm").value.trim() || "gpt-5.4-mini") + "）" : "Claude（" + $("#am").selectedOptions[0].textContent.split("（")[0] + "）";
       if ($("#vxllm").value === "gpt" && !keyOf("openai")) { sayG("要先貼 OpenAI 金鑰"); return; }
       sayG("測試 " + who + "…");
