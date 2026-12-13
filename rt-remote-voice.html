@@ -96,9 +96,6 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
     <div id="askq" class="ns"></div><div id="aska"></div><div id="asks" class="ns"></div>
   </div>
   <details id="vxset"><summary>⚙ 設定</summary>
-    <button id="vxbench" class="big" type="button">🏁 自動選最快的設定</button>
-    <div class="ns">按下後照著唸一句話，手機會實測每一種組合（約 20 秒），自動設成答對而且最快的那一種。</div>
-    <div id="vxbres" style="white-space:pre-wrap;font-size:15px;color:#3d2466;font-weight:700"></div>
     <div class="ns" id="vxr" style="font-size:16px;color:#3d2466;font-weight:700"></div>
     <div class="vxg" style="border-top:none;margin-top:4px">① 聽｜語音轉文字</div>
     <div class="ns">把聲音變成文字，② 才有東西可以理解。不貼金鑰也能用：會改用手機內建辨識（有嗶聲、較慢、不能用聲紋）。</div>
@@ -109,12 +106,12 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
 
     <div class="vxg">② 懂｜理解我說的話</div>
     <div class="wk"><label><input type="checkbox" id="aion" checked> 聽懂自然語言（關掉＝只認固定關鍵字）</label></div>
-    <div class="wk">用哪一家<select id="vxllm"><option value="claude">Claude</option><option value="gpt">GPT</option></select></div>
+    <div class="wk">用哪一家<select id="vxllm"><option value="gpt">GPT（最快）</option><option value="claude">Claude</option></select></div>
     <div class="wk" id="vxgrow">GPT 模型<input type="text" id="vxgm" placeholder="gpt-5.4-mini" autocomplete="off"></div>
     <div class="wk" id="vxdrow"><label><input type="checkbox" id="vxdir"> ⚡ 聲音直接給 GPT，不先轉文字（按住說話、免持不叫名字）</label></div>
-    <div class="wk">Claude 模型<select id="am"><option value="claude-opus-5-5">Opus 5.5（最準）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較快）</option><option value="claude-haiku-5-5">Haiku 5.5（最快）</option></select></div>
+    <div class="wk">Claude 模型（查詢用）<select id="am"><option value="claude-opus-5-5">Opus 5.5（最準）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較快）</option><option value="claude-haiku-5-5">Haiku 5.5（最快）</option></select></div>
     <div class="wk">Claude 金鑰<input type="password" id="ak" placeholder="sk-ant-…（只存在這支手機）" autocomplete="off"></div>
-    <div class="wk"><button id="vxgtest" class="sm" type="button">測試速度</button><button id="akdel" class="sm" type="button">清除 Claude 金鑰</button></div>
+    <div class="wk"><button id="vxgtest" class="sm" type="button">測試上面選的那一家</button><button id="akdel" class="sm" type="button">清除 Claude 金鑰</button></div>
     <div class="ns" id="aks"></div>
     <div class="ns">GPT 用 ① 的 OpenAI 金鑰。上網查詢和預習一律用 Claude，所以 Claude 金鑰要留著。</div>
 
@@ -964,51 +961,6 @@ INPUT FORMAT: this time the presenter's words arrive as AUDIO, not text. Listen 
     $("#vcs").textContent = "✓ " + (done.join("、") || "（沒有動作）") + "（聽到：" + heard + "，" + (ms / 1000).toFixed(1) + " 秒）"; if (navigator.vibrate) navigator.vibrate(40);
   }
 
-  // ---------------------------------------------------------------- 🏁 自動選最快：在這支手機上實測每一種組合，選「答對而且最快」的
-  let benching = false;
-  async function bench(){
-    if (benching) return; const out = $("#vxbres"), show = t => { out.textContent = t; };
-    if (!LS.getItem("rtremote_ak") && !keyOf("openai")) { show("要先貼金鑰：Claude 金鑰，或 OpenAI 金鑰"); return; }
-    try { await micOpen(); } catch(e){ show("麥克風被擋：請允許這一頁使用麥克風"); return; }
-    benching = true; $("#vxbench").disabled = true;
-    try {
-      const parts = [], sink = b => parts.push(b); sinks.add(sink);
-      for (let i = 4; i > 0; i--) { show("🔴 現在說：「跳到下一項，然後把依據打開」（" + i + "）"); await new Promise(r => setTimeout(r, 1000)); }
-      sinks.delete(sink); const pcm = join(parts), rows = [], T = () => performance.now();
-      const good = o => o && o.actions.some(a => a.op === "item" && (a.d | 0) >= 0) && o.actions.some(a => a.op === "ref");
-      const twice = async f => { let ok = null, sum = 0, n = 0, err = ""; for (let i = 0; i < 2; i++) { try { const t0 = T(), v = await f(); sum += T() - t0; n++; ok = v; } catch(e){ err = e.message; break; } } return n ? {ms: sum / n, v: ok} : {err}; };
-      // ① 轉文字
-      const stts = []; let text = "";
-      for (const pv of ["groq", "openai"]) { if (!keyOf(pv)) { rows.push("轉文字 " + pv + "：沒金鑰"); continue; }
-        show(rows.concat("測 轉文字 " + pv + "…").join("\n")); const r = await twice(() => sttCall(pv, pcm, STT[pv].model));
-        if (r.err) rows.push("轉文字 " + pv + "：⚠ " + r.err.slice(0, 50)); else { r.v = s2t(r.v || ""); stts.push({pv, ms: r.ms}); if (!text) text = r.v; rows.push("轉文字 " + pv + "：" + Math.round(r.ms) + " ms　「" + r.v.slice(0, 18) + "」"); } }
-      stts.sort((a, b) => a.ms - b.ms); const st = stts[0];
-      // ② 理解
-      const cands = [], sys = SYS + "\n\n" + ctxStatic(), user = () => ctxNow() + "\n\nPresenter said: " + text, gm0 = $("#vxgm").value;
-      if (st && text) {
-        if (LS.getItem("rtremote_ak")) { $("#am").value = "claude-haiku-5-5";
-          show(rows.concat("測 Claude Haiku 5.5…").join("\n")); const r = await twice(() => claudeCmd(text));
-          if (r.err) rows.push("Claude Haiku 5.5：⚠ " + r.err.slice(0, 50)); else { rows.push("Claude Haiku 5.5：" + Math.round(r.ms) + " ms " + (good(r.v) ? "✓" : "✗ 答錯")); if (good(r.v)) cands.push({name: "轉文字＋Claude Haiku 5.5", ms: st.ms + r.ms, set: {llm: "claude", dir: false}}); } }
-        if (keyOf("openai")) for (const gm of [...new Set([gm0.trim() || "gpt-5.4-mini", "gpt-5.4-nano"])]) { $("#vxgm").value = gm; noRE = false;
-          show(rows.concat("測 GPT " + gm + "…").join("\n")); const r = await twice(() => gpt(sys, user(), SCHEMA));
-          if (r.err) rows.push("GPT " + gm + "：⚠ " + r.err.slice(0, 50)); else { rows.push("GPT " + gm + "：" + Math.round(r.ms) + " ms " + (good(r.v) ? "✓" : "✗ 答錯")); if (good(r.v)) cands.push({name: "轉文字＋GPT " + gm, ms: st.ms + r.ms, set: {llm: "gpt", dir: false, gm}}); } }
-        $("#vxgm").value = gm0; }
-      if (keyOf("openai")) { show(rows.concat("測 GPT 直接聽聲音…").join("\n")); const r = await twice(() => audioCmd(pcm));
-        if (r.err) rows.push("GPT 直接聽：⚠ " + r.err.slice(0, 60)); else { rows.push("GPT 直接聽（" + r.v.model + "）：" + Math.round(r.ms) + " ms " + (good(r.v) ? "✓" : "✗ 答錯") + "　「" + (r.v.heard || "").slice(0, 18) + "」"); if (good(r.v)) cands.push({name: "GPT 直接聽聲音（不轉文字）", ms: r.ms, set: {llm: "gpt", dir: true}}); } }
-      cands.sort((a, b) => a.ms - b.ms);
-      if (!cands.length) { rows.push("", "⚠ 沒有一種組合答對。請在安靜的地方再按一次，照著唸那一句。設定沒有更動。"); show(rows.join("\n")); return; }
-      const w = cands[0]; rows.push("", "各組合總時間：", ...cands.map((c, i) => (i ? "　 " : "🏆 ") + c.name + "：" + (c.ms / 1000).toFixed(2) + " 秒"));
-      if (st) { $("#vxp").value = st.pv; LS.setItem("rtremote_sp", st.pv); $("#vxm").placeholder = STT[st.pv].model; }
-      $("#vxllm").value = w.set.llm; LS.setItem("rtremote_llm", w.set.llm);
-      $("#vxdir").checked = !!w.set.dir; LS.setItem("rtremote_dir", w.set.dir ? "1" : "0"); dirOff = false; dirFail = 0;
-      if (w.set.gm) { $("#vxgm").value = w.set.gm; LS.setItem("rtremote_gm", w.set.gm); }
-      LS.setItem("rtremote_am", "claude-haiku-5-5"); noRE = false;
-      rows.push("", "✓ 已經幫你設成最快的：" + w.name + (st ? "；轉文字用 " + st.pv : ""));
-      show(rows.join("\n")); aiKeyUi();
-    } catch(e){ show("⚠ " + e.message); }
-    finally { benching = false; $("#vxbench").disabled = false; }
-  }
-
   // ---------------------------------------------------------------- 跟講模式：不用叫名字，Claude 判斷講到哪一行就把畫面移過去
   const FSYS = `
 
@@ -1182,8 +1134,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     if (!LS.getItem("rtremote_am")) { LS.setItem("rtremote_am", "claude-haiku-5-5"); $("#am").value = "claude-haiku-5-5"; }      // 這一頁預設用最快的 Haiku
     $("#vxdir").checked = LS.getItem("rtremote_dir") === "1"; $("#vxdir").onchange = () => { LS.setItem("rtremote_dir", $("#vxdir").checked ? "1" : "0"); dirOff = false; dirFail = 0; ui(); };
     $("#vxam").value = LS.getItem("rtremote_audm_own") || ""; $("#vxam").onchange = () => { const v = $("#vxam").value.trim(); if (v) LS.setItem("rtremote_audm_own", v); else LS.removeItem("rtremote_audm_own"); dirOff = false; dirFail = 0; };
-    $("#vxbench").onclick = bench;
-    $("#vxllm").value = LS.getItem("rtremote_llm") || "claude"; $("#vxllm").onchange = () => { LS.setItem("rtremote_llm", $("#vxllm").value); noRE = false; ui(); };
+    $("#vxllm").value = LS.getItem("rtremote_llm") || "gpt";      // 實測 GPT mini 最快，當預設（沒有 OpenAI 金鑰時自動用 Claude） $("#vxllm").onchange = () => { LS.setItem("rtremote_llm", $("#vxllm").value); noRE = false; ui(); };
     $("#vxgm").value = LS.getItem("rtremote_gm") || ""; $("#vxgm").onchange = () => { const v = $("#vxgm").value.trim(); if (v) LS.setItem("rtremote_gm", v); else LS.removeItem("rtremote_gm"); noRE = false; ui(); };
     if (!aiKeyUi.__vx) { const ak0 = aiKeyUi; aiKeyUi = function(){ ak0(); ui(); }; aiKeyUi.__vx = 1; }
     if (!claudeCmd) { const pc = parseCmd; claudeCmd = pc; parseCmd = async words => useGpt() ? gpt(SYS + "\n\n" + ctxStatic(), ctxNow() + "\n\nPresenter said: " + words, SCHEMA) : pc(words); }
@@ -1204,7 +1155,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     modelCached().then(c => { $("#vxload").textContent = c ? "載入聲紋模型（已下載過）" : "⬇ 下載聲紋模型（約 28 MB，只需一次，建議用 Wi-Fi）"; });
     ui();
   }
-  return {active, dict, quick: tx => quickNote(tx) || quickProto(tx), follow, learn, _hint: hint, _followCmd: followCmd, _match: localMatch, _build: build, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _audio: audioCmd, _bench: bench, _vad: vadMake, _s2t: s2t, _wav: wav};
+  return {active, dict, quick: tx => quickNote(tx) || quickProto(tx), follow, learn, _hint: hint, _followCmd: followCmd, _match: localMatch, _build: build, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _audio: audioCmd, _vad: vadMake, _s2t: s2t, _wav: wav};
 })();
 VX.init();
 </script>
