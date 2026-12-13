@@ -75,7 +75,7 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
   </div>
   <div class="card">
     <div class="h">🎙 語音指令<select id="vl"><option value="zh-TW">中文</option><option value="en-US">English</option></select></div>
-    <div class="wk">模式<select id="mode"><option value="ptt">按住說話（現場用）</option><option value="wake">免持＋叫名字</option><option value="all">免持＋不用叫名字</option><option value="follow">🎧 跟講（畫面跟著我講）</option></select></div>
+    <div class="wk">模式<select id="mode"><option value="ptt">按住說話（固定指令）</option><option value="wake">免持＋叫名字（固定指令）</option><option value="all">免持＋不叫名字（固定指令）</option><option value="follow">🎧 跟講（AI，自然語言）</option></select></div>
     <div class="wk" id="wkrow">名字<input type="text" id="wk" placeholder="例如：Brian,布萊恩"></div>
     <button id="ptt" class="big" type="button">🎙 按住說話，說完放開</button>
     <button id="vc" class="big" type="button">🎙 開始聽指令</button>
@@ -97,16 +97,8 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
   </div>
   <details id="vxset"><summary>⚙ 設定</summary>
     <div class="ns" id="vxr" style="font-size:16px;color:#3d2466;font-weight:700"></div>
-    <div class="vxg" style="border-top:none;margin-top:4px">① AI｜理解指令、上網查詢、預習</div>
-    <div class="wk"><label><input type="checkbox" id="aion" checked> 聽懂自然語言（關掉＝只認固定關鍵字）</label></div>
-    <div class="wk">用哪一家<select id="vxllm"><option value="gpt">GPT（最快）</option><option value="claude">Claude</option></select></div>
-    <div class="wk vxG">GPT 模型<input type="text" id="vxgm" placeholder="gpt-5.4-mini" autocomplete="off"></div>
-    <div class="wk vxG">OpenAI 金鑰<input type="password" id="vxok" autocomplete="off"></div>
-    <div class="wk vxC">Claude 模型<select id="am"><option value="claude-opus-5-5">Opus 5.5（最準）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較快）</option><option value="claude-haiku-5-5">Haiku 5.5（最快）</option></select></div>
-    <div class="wk vxC">Claude 金鑰<input type="password" id="ak" placeholder="sk-ant-…（只存在這支手機）" autocomplete="off"></div>
-    <div class="wk"><button id="vxgtest" class="sm" type="button">測試</button><button id="akdel" class="sm vxC" type="button">清除 Claude 金鑰</button></div>
-    <div class="ns" id="aks"></div>
-    <div class="ns">指令、上網查詢、預習都用上面選的這一家。</div>
+    <div class="vxg" style="border-top:none;margin-top:4px">① AI 用哪一家（跟講、上網查詢）</div>
+    <div class="wk"><select id="vxllm"><option value="gpt">GPT（最快）</option><option value="claude">Claude</option></select></div>
 
     <div class="vxg">② 聲紋｜免持時只聽我</div>
     <div class="wk"><label><input type="checkbox" id="vxon" checked> 只聽我的聲音</label></div>
@@ -115,20 +107,25 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
     <div class="wk">門檻 <input type="range" id="vxt" min="0.15" max="0.75" step="0.01" style="flex:1"> <b id="vxtv"></b></div>
     <div class="ns">自己講的常被擋→往左調；別人講的會過→往右調。</div>
 
-    <details id="vxadv"><summary>進階</summary>
-      <div class="vxg" style="border-top:none;margin-top:4px">語音轉文字（把聲音變成文字）</div>
-      <div class="wk">用哪一家<select id="vxp"><option value="groq">Groq</option><option value="openai">OpenAI</option></select></div>
+    <details id="vxadv"><summary>進階（金鑰、模型；平常不用開）</summary>
+      <div class="vxg" style="border-top:none;margin-top:4px">AI 的金鑰和模型</div>
+      <div class="wk vxG">GPT 模型<input type="text" id="vxgm" placeholder="gpt-5.4-mini" autocomplete="off"></div>
+      <div class="wk vxG">OpenAI 金鑰<input type="password" id="vxok" autocomplete="off"></div>
+      <div class="wk vxC">Claude 模型<select id="am"><option value="claude-opus-5-5">Opus 5.5（最準）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較快）</option><option value="claude-haiku-5-5">Haiku 5.5（最快）</option></select></div>
+      <div class="wk vxC">Claude 金鑰<input type="password" id="ak" placeholder="sk-ant-…（只存在這支手機）" autocomplete="off"></div>
+      <div class="wk"><button id="vxgtest" class="sm" type="button">測試 AI</button><button id="akdel" class="sm vxC" type="button">清除 Claude 金鑰</button><button id="aktest" class="sm vxC" type="button">測試 Claude 金鑰</button></div>
+      <div class="ns" id="aks"></div>
+      <div class="vxg">語音轉文字（把聲音變成文字）</div>
+      <div class="wk">用哪一家<select id="vxp"><option value="openai">OpenAI</option><option value="groq">Groq</option></select></div>
       <div class="wk">金鑰<input type="password" id="vxk" autocomplete="off"></div>
       <div class="wk">模型<input type="text" id="vxm" autocomplete="off"></div>
-      <div class="wk"><button id="vxtest" class="sm" type="button">測試</button><button id="vxkdel" class="sm" type="button">清除這把金鑰</button></div>
-      <div class="ns">兩家的金鑰都貼，其中一家被限流時會自動換另一家。都沒貼＝改用手機內建辨識（有嗶聲、較慢、不能用聲紋）。</div>
-      <div class="vxg">其他</div>
-      <div class="wk"><label><input type="checkbox" id="vxdir"> 聲音直接給 GPT，不先轉文字（實測較慢）</label></div>
-      <div class="wk">GPT 聲音模型<input type="text" id="vxam" placeholder="自動（gpt-audio-mini…）" autocomplete="off"></div>
-      <div class="wk"><label><input type="checkbox" id="vxuse" checked> 用這一頁自己的收音（關掉＝改用手機內建辨識）</label></div>
+      <div class="wk"><button id="vxtest" class="sm" type="button">測試轉文字</button><button id="vxkdel" class="sm" type="button">清除這把金鑰</button></div>
+      <div class="ns">兩家的金鑰都貼的話，其中一家被限流時會自動換另一家。</div>
+      <div class="vxg">聲紋</div>
       <div class="wk"><label><input type="checkbox" id="vxpar"> 聲紋和轉文字同時做（別人的聲音也會送去轉文字）</label></div>
-      <div class="wk"><button id="vxload" class="sm" type="button">⬇ 下載聲紋模型</button><button id="vxdel" class="sm" type="button">刪除聲紋</button><button id="aktest" class="sm" type="button">測試 Claude 金鑰</button></div>
+      <div class="wk"><button id="vxload" class="sm" type="button">⬇ 下載聲紋模型</button><button id="vxdel" class="sm" type="button">刪除聲紋</button></div>
       <div class="ns">聲紋比對在這支手機上做；通過的那一句才送去轉文字。聲紋和金鑰只存在這支手機。</div>
+      <input type="checkbox" id="aion" checked hidden><input type="checkbox" id="vxuse" checked hidden><input type="checkbox" id="vxdir" hidden><input type="text" id="vxam" hidden>
     </details>
   </details>
   <div class="card">
@@ -909,6 +906,7 @@ window.VX = (() => {
 
   // ---------------------------------------------------------------- 理解指令也可以改用 GPT（沿用 OpenAI 那一把金鑰；上網查詢和預習仍用 Claude）
   let noRE = false, claudeCmd = null;
+  const hasAI = () => useGpt() || !!LS.getItem("rtremote_ak");
   const useGpt = () => $("#vxllm").value === "gpt" && !!keyOf("openai");
   async function gpt(system, user, schema){
     const body = {model: $("#vxgm").value.trim() || "gpt-5.4-mini", messages: [{role: "system", content: system}, {role: "user", content: user}],
@@ -1044,7 +1042,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     return Object.keys(h).length;
   }
   function learn(all){                     // all = 十份都預習（電腦開過的才有行清單）
-    if (learning || !aiReady()) { if (!aiReady()) $("#vxh").textContent = "預習要先貼金鑰（⚙ 設定）"; return learning; }
+    if (learning || !hasAI()) { if (!hasAI()) $("#vxh").textContent = "預習要先貼金鑰（⚙ 設定）"; return learning; }
     learning = (async () => { let n = 0, miss = [];
       for (const p of (all ? PROTOS : PROTOS.filter(x => x[0] === curProto))) {
         try { const ls = p[0] === curProto ? lines : (((await api("GET", "lines/" + p[0])) || {}).lines || []);
@@ -1141,15 +1139,15 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     const NM = {groq: "Groq", openai: "OpenAI"}, ck = !!LS.getItem("rtremote_ak");
     const hear = !$("#vxuse").checked ? "手機內建" : k ? NM[pv] + (k2 ? "（備援 " + NM[other(pv)] + "）" : "") : k2 ? NM[other(pv)] + "（" + NM[pv] + " 沒金鑰）" : "⚠ 沒金鑰，先用手機內建";
 const gsel = $("#vxllm").value === "gpt", ok = keyOf("openai");
-    const und = !$("#aion").checked ? "只認固定關鍵字" : useGpt() ? ($("#vxdir").checked ? "GPT 直接聽聲音" : "GPT " + ($("#vxgm").value.trim() || "gpt-5.4-mini")) : ck ? (gsel ? "Claude " : "") + $("#am").selectedOptions[0].textContent.split("（")[0] + (gsel ? "（沒 OpenAI 金鑰）" : "") : "⚠ 沒金鑰，只認固定關鍵字";
+    const und = $("#mode").value !== "follow" ? "固定指令（不用 AI）" : useGpt() ? ($("#vxdir").checked ? "GPT 直接聽聲音" : "GPT " + ($("#vxgm").value.trim() || "gpt-5.4-mini")) : ck ? (gsel ? "Claude " : "") + $("#am").selectedOptions[0].textContent.split("（")[0] + (gsel ? "（沒 OpenAI 金鑰）" : "") : "⚠ 沒有 AI 金鑰，只認固定指令";
     $("#vxok").value = ""; $("#vxok").placeholder = ok ? "已存：…" + ok.slice(-4) + "（要換就貼新的）" : "sk-…（只存在這支手機）";
     $("#vxst").textContent = "聽：" + hear + "　懂：" + und + "　聲紋：" + (vp ? ($("#vxon").checked ? "✓ 只聽我" : "已關") : "還沒錄");
     document.querySelectorAll("#vxset .vxG").forEach(e => { e.hidden = !gsel; }); document.querySelectorAll("#vxset .vxC").forEach(e => { e.hidden = gsel; });
   }
   function init(){
-    { const old = LS.getItem("rtremote_sk"), sp = LS.getItem("rtremote_sp") || "groq"; if (old) { if (!LS.getItem("rtremote_sk_" + sp)) LS.setItem("rtremote_sk_" + sp, old); LS.removeItem("rtremote_sk"); } }
-    $("#vxuse").checked = LS.getItem("rtremote_vxuse") !== "0"; $("#vxon").checked = LS.getItem("rtremote_vxon") !== "0";
-    $("#vxp").value = LS.getItem("rtremote_sp") || "groq"; $("#vxm").value = LS.getItem("rtremote_sm") || ""; $("#vxm").placeholder = STT[$("#vxp").value].model;
+    { const old = LS.getItem("rtremote_sk"), sp = LS.getItem("rtremote_sp") || "openai"; if (old) { if (!LS.getItem("rtremote_sk_" + sp)) LS.setItem("rtremote_sk_" + sp, old); LS.removeItem("rtremote_sk"); } }
+    $("#vxuse").checked = true; $("#aion").checked = true; $("#vxon").checked = LS.getItem("rtremote_vxon") !== "0";
+    $("#vxp").value = LS.getItem("rtremote_sp") || "openai"; $("#vxm").value = LS.getItem("rtremote_sm") || ""; $("#vxm").placeholder = STT[$("#vxp").value].model;
     $("#vxt").value = LS.getItem("rtremote_vt") || "0.40";
     $("#vxuse").onchange = () => { LS.setItem("rtremote_vxuse", $("#vxuse").checked ? "1" : "0"); if (!active()) stop(); if (typeof vcOn !== "undefined" && vcOn && active()) vcStop(); ui(); };
     $("#vxon").onchange = () => { LS.setItem("rtremote_vxon", $("#vxon").checked ? "1" : "0"); ui(); };
@@ -1161,12 +1159,13 @@ const gsel = $("#vxllm").value === "gpt", ok = keyOf("openai");
     $("#vxe").onclick = enroll;
     $("#vxpar").checked = LS.getItem("rtremote_vxpar") === "1"; $("#vxpar").onchange = () => LS.setItem("rtremote_vxpar", $("#vxpar").checked ? "1" : "0");
     $("#vxlearn").onclick = () => learn(true);
-    if (!aiReady.__vx) { aiReady = function(){ return $("#aion").checked && (useGpt() || !!LS.getItem("rtremote_ak")); }; aiReady.__vx = 1;
+    if (!aiReady.__vx) { aiReady = function(){ return $("#mode").value === "follow" && hasAI(); }; aiReady.__vx = 1;
+      const am0 = applyMode; applyMode = function(){ am0(); ui(); };
       const ask0 = ask; ask = function(q){ return useGpt() ? gptAsk(q) : ask0(q); }; }
     $("#askgo").onclick = () => { const q = $("#askin").value.trim(); if (!q) return; if (!useGpt() && !LS.getItem("rtremote_ak")) { $("#aska").textContent = "要先在「⚙ 設定」貼金鑰"; return; } $("#askin").value = ""; ask(q); };
     $("#vxok").onchange = () => { const v = $("#vxok").value.trim(); if (v) { LS.setItem("rtremote_sk_openai", v); say("OpenAI 金鑰已存在這支手機。按「測試」試試看。"); } ui(); };
     if (!LS.getItem("rtremote_am")) { LS.setItem("rtremote_am", "claude-haiku-5-5"); $("#am").value = "claude-haiku-5-5"; }      // 這一頁預設用最快的 Haiku
-    $("#vxdir").checked = LS.getItem("rtremote_dir") === "1"; $("#vxdir").onchange = () => { LS.setItem("rtremote_dir", $("#vxdir").checked ? "1" : "0"); dirOff = false; dirFail = 0; ui(); };
+    $("#vxdir").checked = false; $("#vxdir").onchange = () => { LS.setItem("rtremote_dir", $("#vxdir").checked ? "1" : "0"); dirOff = false; dirFail = 0; ui(); };
     $("#vxam").value = LS.getItem("rtremote_audm_own") || ""; $("#vxam").onchange = () => { const v = $("#vxam").value.trim(); if (v) LS.setItem("rtremote_audm_own", v); else LS.removeItem("rtremote_audm_own"); dirOff = false; dirFail = 0; };
     $("#vxllm").value = LS.getItem("rtremote_llm") || "gpt"; $("#vxllm").onchange = () => { LS.setItem("rtremote_llm", $("#vxllm").value); noRE = false; ui(); };
     $("#vxgm").value = LS.getItem("rtremote_gm") || ""; $("#vxgm").onchange = () => { const v = $("#vxgm").value.trim(); if (v) LS.setItem("rtremote_gm", v); else LS.removeItem("rtremote_gm"); noRE = false; ui(); };
