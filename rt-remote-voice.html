@@ -1219,15 +1219,19 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
   const LIVE_DEF = "gemini-4-live", LIVE_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent";
   const liveSel = () => $("#vxllm").value === "live";
   const useLive = () => liveSel() && !!keyOf("gemini") && $("#mode").value === "follow";
-  let lws = null, lReady = false, lTry = 0, lRe = [], lHeard = "", lLast = 0, lT0 = 0, lSink = null, lTimer = null, lState = "", vpLast = null, vpPend = 0;
+  let lws = null, lReady = false, lTry = 0, lRe = [], lHeard = "", lLast = 0, lT0 = 0, lSink = null, lTimer = null, lState = "", vpLast = null, vpPend = 0, lAuto = 0;
   const liveOn = () => useLive() && !!lws && lReady;
   const liveModel = () => $("#vxlm").value.trim() || LS.getItem("rtremote_live_auto") || LIVE_DEF;
   const lset = t => { lState = t; ui(); };
+  const PALIAS = {rectum: "rectal", colorectal: "rectal", cervix: "cervical", esophageal: "esophagus", oesophagus: "esophagus", stomach: "gastric", lung: "nsclc", "head and neck": "hn", "head & neck": "hn", "head neck": "hn", nasopharynx: "npc", nasopharyngeal: "npc"};
+  const protoFix = v => { const raw = String(v || "").trim(), t = raw.toLowerCase(); if (!t) return raw;
+    const hit = PROTOS.find(x => x[0] === t || x[1] === raw || String(x[2]).toLowerCase() === t) || PROTOS.find(x => t.indexOf(x[0]) >= 0 || t.indexOf(String(x[2]).toLowerCase()) >= 0 || raw.indexOf(x[1]) >= 0);
+    return hit ? hit[0] : PALIAS[t] || raw; };
   const LIVE_FN = {name: "screen", description: "Carry out actions on the presentation screen.", parameters: {type: "OBJECT", required: ["actions"], properties: {
     heard: {type: "STRING", description: "What the presenter just said, word for word."},
     actions: {type: "ARRAY", items: {type: "OBJECT", required: ["op", "src"], properties: {op: {type: "STRING", enum: OPS}, src: {type: "STRING", enum: ["command", "follow"]},
-      d: {type: "INTEGER"}, proto: {type: "STRING"}, label: {type: "STRING"}, id: {type: "STRING"}, text: {type: "STRING"}}}}}}};
-  const liveSys = () => SYS + FSYS + "\n\nYou are connected to the presenter's live microphone. Never speak and never answer in words. Your only output is calls to the function `screen`: its `actions` argument is the actions array described above, and `heard` is what the presenter said. Call it once for each request, or once when the talk moves to another line. When what you hear needs no action, do nothing at all. Other people in the room may talk; act only on the presenter.\n\n" + ctxS() + "\n\n" + ctxNow();
+      d: {type: "INTEGER"}, proto: {type: "STRING", description: "Protocol key: " + PROTOS.map(x => x[0]).join(", ")}, label: {type: "STRING"}, id: {type: "STRING"}, text: {type: "STRING"}}}}}}};
+  const liveSys = () => SYS + FSYS + "\n\nYou are connected to the presenter's live microphone. Never speak and never answer in words. Your only output is calls to the function `screen`: its `actions` argument is the actions array described above, and `heard` is what the presenter said. Call it once for each request, or once when the talk moves to another line. When what you hear needs no action, do nothing at all. Other people in the room may talk; act only on the presenter.\n\nRules for this live session; they override anything above that conflicts:\n- Moving down or up (line, item, scroll) happens only when the presenter asks for it in words (下一行, 下一項, 往下, 上一行, next, back). The presenter continuing to talk, pausing or finishing a sentence is never a reason to move. Mark an action src \"command\" only when the words ask for it.\n- The only thing you may do without being asked is go to the id of the one line the presenter is clearly reading or explaining right now, and only when it is a different line from the current one. When unsure, do nothing.\n- When a request names another protocol and a place in it (到直腸癌的 A2, go to rectal A3): return proto for that protocol, then label with the label as spoken. Never use go for it: the line list below belongs to the current protocol only.\n- Protocol names are said in Chinese or English (rectum / rectal / 直腸 = rectal; cervix / cervical / 子宮頸 = cervical; and so on). Use the key from the protocol list.\n\n" + ctxS() + "\n\n" + ctxNow();
   async function livePick(){
     const r = await fetch(GEM + "models?pageSize=200", {headers: {"x-goog-api-key": keyOf("gemini")}}), j = await r.json().catch(() => ({})), now = liveModel();
     const ver = n => { const m = /gemini-(\d+(?:\.\d+)?)/.exec(n); return m ? +m[1] : 0; };
@@ -1272,7 +1276,8 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     if ($("#vxon").checked && enrolled()) { const fresh = () => !vpPend && vpLast && Date.now() - vpLast.t < 8000;
       for (let i = 0; i < 20 && !fresh(); i++) await new Promise(r => setTimeout(r, 100));
       if (!(fresh() && vpLast.ok)) { say("🔒 " + (vpLast && fresh() ? vpLast.sc.toFixed(2) + " " : "") + "✗ 不像你的聲音，略過（聽到：" + heard + "）"); return "ignored: not the presenter's voice"; } }
-    acts = acts.filter(a => a.src === "command" || SAFE.indexOf(a.op) >= 0 || (FOK.indexOf(a.op) >= 0 && !(a.op === "go" && a.id === live.id)));
+    acts = acts.filter(a => a.src === "command" || ((a.op === "go" || a.op === "label") && !(a.op === "go" && a.id === live.id)));
+    if (acts.length && acts.every(a => a.src !== "command")) { if (Date.now() - lAuto < 5000) acts = []; else lAuto = Date.now(); }
     await directRun({heard: heard, actions: acts}, Date.now() - t0);
     return acts.length ? "done" : "nothing done";
   }
@@ -1411,6 +1416,18 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
         rows.push(res.length ? "🏆 最快：" + res[0][0] + "。要用它就在 ① 選。" : "沒有一家答對，設定沒有更動。"); sayG(rows.join("\n")); }
       finally { btn.disabled = false; } };
     if (!saveNote.__vx) { const sn0 = saveNote; saveNote = function(ta, ns){ if (ta && ta.id === "note" && ta.value.trim()) openedNote = ""; return sn0(ta, ns); }; saveNote.__vx = 1; }
+    if (!doActs.__vx) { const da0 = doActs; doActs = async function(acts){
+        const done = []; let batch = [], sw = false;
+        const flush = async () => { if (!batch.length) return; const r = await da0(batch); batch = []; if (r) done.push.apply(done, r); };
+        for (const a of acts) {
+          if (a.op === "proto" || a.op === "protoStep") { if (a.op === "proto") a.proto = protoFix(a.proto);
+            await flush(); const before = live.proto, want = a.op === "proto" ? a.proto : "", r = await da0([a]);
+            if (r && r.length) { done.push.apply(done, r); if (want !== before) { sw = true;
+              for (let i = 0; i < 60 && !((want ? live.proto === want : live.proto !== before) && curProto === live.proto && lines.length); i++) await wait(100); } }
+            continue; }
+          if (sw && a.op === "go") continue;
+          batch.push(a); }
+        await flush(); return done; }; doActs.__vx = 1; }
     if (!loadProto.__vx) { const lp = loadProto; loadProto = async function(pr){ await lp(pr); hintUi(); if (lws) liveSync(true); if (listening && $("#mode").value === "follow" && revised().length && !hintsOf(curProto, revised())) learn(false); }; loadProto.__vx = 1; }
     { const log = [], box = $("#vxlog"), SKIP = /^(聆聽中|載入聲紋模型|✓ 聲紋模型已載入|🤔 判斷中|測 |🔴)/;
       const add = (k, el) => new MutationObserver(() => { const t = el.textContent.trim(); if (!t || SKIP.test(t) || (log.length && log[log.length - 1].t === t)) return;
