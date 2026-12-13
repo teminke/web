@@ -99,6 +99,14 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
     <div class="wk">門檻 <input type="range" id="vxt" min="0.15" max="0.75" step="0.01" style="flex:1"> <b id="vxtv"></b></div>
     <div class="ns">每句話都會顯示相似度分數。自己講的常被擋→往左調；別人講的會過→往右調。<span id="vxvpn"></span></div>
 
+    <div class="vxg">③ 不照我說的做時</div>
+    <button id="vxdiag" class="sm" type="button">🩺 檢查哪一關有問題</button>
+    <div class="ns" id="vxdres" style="white-space:pre-wrap;font-size:15px;line-height:1.55;color:#3d2466"></div>
+    <div class="ns">會逐一檢查電腦、麥克風、聲紋、轉文字、AI，約 10 秒。畫面會往下一行再回來。</div>
+    <details id="vxlogd" style="border:none;padding:0;margin:10px 0 0"><summary>🧾 最近幾句：聽到什麼、做了什麼</summary>
+      <div class="ns" id="vxlog" style="white-space:pre-wrap;font-size:14px;line-height:1.5;color:#3d2466">（還沒有紀錄）</div>
+      <div class="ns">沒照你說的做時，打開這一段截圖給我，就看得出卡在哪一步。</div>
+    </details>
     <details id="vxadv"><summary>進階（金鑰、模型；平常不用開）</summary>
       <div class="vxg" style="border-top:none;margin-top:4px">AI 的金鑰和模型</div>
       <div class="gAI">
@@ -897,10 +905,10 @@ window.VX = (() => {
   async function cmdNow(tx){                // 聽起來像指令的句子不排隊，馬上問 Claude
     const t0 = Date.now(); $("#vcs").textContent = "🤔 判斷中…（聽到：" + tx.slice(-40) + "）";
     try { const o = await followCmd(tx, true); if (lastMove > t0) o.actions = o.actions.filter(a => a.src === "command" || TOK.indexOf(a.op) >= 0);
-      if (!o.actions.length) { $("#vcs").textContent = "💬 沒有執行動作（聽到：" + tx.slice(-40) + "）"; return; }
+      if (!o.actions.length) { $("#vcs").textContent = "💬 AI 沒有執行動作" + (o.reply ? "：" + String(o.reply).slice(0, 40) : "") + "（聽到：" + tx.slice(-40) + "）"; return; }
       const done = await doActs(o.actions);
       $("#vcs").textContent = "✓ " + (done.join("、") || o.reply) + "（" + ((Date.now() - t0) / 1000).toFixed(1) + " 秒；聽到：" + tx.slice(-40) + "）"; if (navigator.vibrate) navigator.vibrate(40); }
-    catch(e){ $("#vcs").textContent = "⚠ Claude：" + e.message; }
+    catch(e){ $("#vcs").textContent = "⚠ AI 出錯：" + e.message; }
     fHist.push(tx.slice(-160)); if (fHist.length > 4) fHist.shift();
   }
 
@@ -997,19 +1005,20 @@ FOLLOW MODE IS ON. Most of what you hear now is not a command. The presenter is 
 - src: for every action, "command" when the presenter asked for it, "follow" when you inferred it from the presentation.`;
   const FSCHEMA = JSON.parse(JSON.stringify(SCHEMA));
   FSCHEMA.properties.actions.items.required.push("src"); FSCHEMA.properties.actions.items.properties.src = {type: "string", enum: ["command", "follow"]};
+  const SAFE = ["ref", "close", "img", "top", "scroll", "zoom"];
   const TOK = ["proto", "protoStep", "ref", "close", "img", "top", "scroll", "zoom"];   // also allowed when the sentence itself sounds like a command
   const FOK = ["go", "label", "line", "item"];             // what an inferred (not spoken) action may do
   let fBuf = [], fBusy = false, fHist = [];
   async function followCmd(words, trust){
     const user = ctxNow() + (fHist.length ? "\n\nRecent speech (context only, already handled): " + fHist.join(" / ") : "") + "\n\nJust said: " + words;
     if (useGpt()) { const o = await gpt(SYS + FSYS + "\n\n" + ctxStatic(), user, FSCHEMA);
-      o.actions = o.actions.filter(a => a.src === "command" || (trust && TOK.indexOf(a.op) >= 0) || (FOK.indexOf(a.op) >= 0 && !(a.op === "go" && a.id === live.id))); return o; }
+      o.actions = o.actions.filter(a => a.src === "command" || SAFE.indexOf(a.op) >= 0 || (trust && TOK.indexOf(a.op) >= 0) || (FOK.indexOf(a.op) >= 0 && !(a.op === "go" && a.id === live.id))); return o; }
     const j = await claude({max_tokens: 4000, output_config: {effort: "low", format: {type: "json_schema", schema: FSCHEMA}},
       system: [{type: "text", text: SYS + FSYS}, {type: "text", text: ctxStatic(), cache_control: {type: "ephemeral"}}],
       messages: [{role: "user", content: ctxNow() + (fHist.length ? "\n\nRecent speech (context only, already handled): " + fHist.join(" / ") : "") + "\n\nJust said: " + words}]});
     if (j.stop_reason === "max_tokens") throw new Error("回答被截斷");
     const o = JSON.parse(textOf(j));
-    o.actions = (o.actions || []).filter(a => a && OPS.indexOf(a.op) >= 0 && (a.src === "command" || (trust && TOK.indexOf(a.op) >= 0) || (FOK.indexOf(a.op) >= 0 && !(a.op === "go" && a.id === live.id))));
+    o.actions = (o.actions || []).filter(a => a && OPS.indexOf(a.op) >= 0 && (a.src === "command" || SAFE.indexOf(a.op) >= 0 || (trust && TOK.indexOf(a.op) >= 0) || (FOK.indexOf(a.op) >= 0 && !(a.op === "go" && a.id === live.id))));
     return o;
   }
   // ---- 預習：Claude 先替每一個修訂行列出「報告時會講到的詞」，存在手機；跟講時在手機上直接比對，不用每句等 Claude
@@ -1087,12 +1096,12 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     fBusy = true;
     while (fBuf.length) { const now = fBuf.join(" "); fBuf = []; const t0 = Date.now();
       try { const o = await followCmd(now);
-        if (lastMove > t0) o.actions = o.actions.filter(a => a.src === "command");      // 等 Claude 的時候手機已經先跟上了：不讓舊的判斷把畫面拉回去
-        if (!o.actions.length) $("#vcs").textContent = "🎧 跟講中…（聽到：" + now.slice(-40) + "）";
+        if (lastMove > t0) o.actions = o.actions.filter(a => a.src === "command" || SAFE.indexOf(a.op) >= 0);      // 等 Claude 的時候手機已經先跟上了：不讓舊的判斷把畫面拉回去
+        if (!o.actions.length) $("#vcs").textContent = "🎧 AI 判斷不用動" + (o.reply ? "：" + String(o.reply).slice(0, 40) : "") + "（聽到：" + now.slice(-40) + "）";
         else { const cmd = o.actions.some(a => a.src === "command"), done = await doActs(o.actions);
           $("#vcs").textContent = (cmd ? "✓ " : "🎧 ") + (done.join("、") || o.reply) + "（" + ((Date.now() - t0) / 1000).toFixed(1) + " 秒；聽到：" + now.slice(-40) + "）";
           if (cmd && navigator.vibrate) navigator.vibrate(40); } }
-      catch(e){ $("#vcs").textContent = "⚠ Claude：" + e.message; }
+      catch(e){ $("#vcs").textContent = "⚠ AI 出錯：" + e.message; }
       fHist.push(now.slice(-160)); if (fHist.length > 4) fHist.shift(); }
     fBusy = false;
   }
@@ -1149,6 +1158,55 @@ const gsel = $("#vxllm").value === "gpt", ok = keyOf("openai");
     $("#vxvpn").textContent = $("#mode").value === "ptt" ? "「按住說話」是你自己按鍵，不檢查聲紋。" : "";
     document.querySelectorAll("#vxset .vxG").forEach(e => { e.hidden = !gsel; }); document.querySelectorAll("#vxset .vxC").forEach(e => { e.hidden = gsel; });
   }
+  async function diag(){                   // 逐關檢查：電腦 → 麥克風 → 聲紋 → 轉文字 → AI，哪一關不行就寫出來
+    const btn = $("#vxdiag"), out = $("#vxdres"), rows = [], add = t => { rows.push(t); out.textContent = rows.join("\n"); }, W = ms => new Promise(r => setTimeout(r, ms));
+    if (btn.disabled) return; btn.disabled = true; let bad = 0;
+    try {
+      const mode = $("#mode").value, MN = {ptt: "按住說話", wake: "免持＋叫名字", all: "免持＋不叫名字", follow: "跟講"};
+      add("模式：" + (MN[mode] || mode) + (mode === "follow" ? "（用 AI，聽得懂自然的說法）" : "（只認固定指令；自然的說法不會懂，要懂請改成「跟講」）"));
+      if (paused) { add("✗ 現在是「暫停」狀態，所有話都不會執行 → 按「▶ 繼續聽指令」"); bad++; }
+      if (!lines.length) { add("✗ 電腦：手機沒收到這一份的內容 → 電腦上的報告頁要開著，並用 ☁ 登入同一個帳號"); bad++; }
+      else { const ts0 = live.ts || 0, id0 = live.id || "";
+        try { await api("PUT", "cmd", {proto: live.proto || curProto, op: "line", d: 1, n: Date.now() + "-diag"});
+          let ok = false; for (let i = 0; i < 12 && !ok; i++) { await W(250); ok = (live.ts || 0) !== ts0 || (live.id || "") !== id0; }
+          if (ok) { add("✓ 電腦：收到指令而且畫面有動（已移回原位）"); await api("PUT", "cmd", {proto: live.proto || curProto, op: "line", d: -1, n: Date.now() + "-diag2"}); }
+          else { add("✗ 電腦：指令送出去了，但 3 秒內畫面沒有動 → 電腦上的報告頁沒開、沒登入，或瀏覽器分頁睡著了（把它點到最前面）"); bad++; } }
+        catch(e){ add("✗ 電腦：指令送不出去（" + e.message + "）→ 手機網路或登入過期，重新整理再登入"); bad++; } }
+      try { await micOpen(); } catch(e){ add("✗ 麥克風被擋 → 允許這一頁使用麥克風"); bad++; return; }
+      const parts = [], sink = x => parts.push(x); sinks.add(sink);
+      for (let i = 4; i > 0; i--) { out.textContent = rows.concat("🔴 現在用平常的音量說：「把這一條的依據打開」（" + i + "）").join("\n"); await W(1000); }
+      sinks.delete(sink); const pcm = join(parts); let e2 = 0; for (let i = 0; i < pcm.length; i++) e2 += pcm[i] * pcm[i];
+      const rms = Math.sqrt(e2 / Math.max(1, pcm.length));
+      if (rms < 0.004) { add("✗ 麥克風：幾乎沒有聲音（音量 " + rms.toFixed(4) + "）→ 手機麥克風被別的 App 佔用或被蓋住"); bad++; }
+      else add("✓ 麥克風：有收到聲音");
+      const thr = +$("#vxt").value;
+      if (mode === "ptt") add("－ 聲紋：這個模式不檢查");
+      else if (!enrolled()) add("－ 聲紋：還沒錄，所以誰的聲音都會通過");
+      else if (!$("#vxon").checked) add("－ 聲紋：「只聽我的聲音」沒有打勾，誰的聲音都會通過");
+      else { try { const r = await scoreOf(pcm);
+          if (!r || r.sc < 0) { add("✗ 聲紋：這段聲音太短算不出分數 → 再按一次，把整句講完"); bad++; }
+          else if (r.sc < thr) { add("✗ 聲紋：你這一句 " + r.sc.toFixed(2) + " 分，低於門檻 " + thr.toFixed(2) + " → 你自己的話會被擋掉。把門檻往左調到 " + Math.max(0.15, r.sc - 0.12).toFixed(2) + " 左右，或重新錄聲紋"); bad++; }
+          else add("✓ 聲紋：" + r.sc.toFixed(2) + " 分，高於門檻 " + thr.toFixed(2) + "（會通過）"); }
+        catch(e){ add("✗ 聲紋模型載入失敗（" + e.message + "）→ 網路不穩；先把「只聽我的聲音」取消打勾也能用"); bad++; } }
+      let tx = ""; const NM = {groq: "Groq", openai: "OpenAI"}, main = STT[$("#vxp").value] ? $("#vxp").value : "groq";
+      if (!keyOf(main) && !keyOf(other(main))) { add("✗ 轉文字：沒有金鑰 → 在「進階」貼 Groq 或 OpenAI 的金鑰"); bad++; }
+      else { const t0 = performance.now();
+        try { tx = await stt(pcm, !!keyOf(main)); add("✓ 轉文字（" + NM[keyOf(main) ? main : other(main)] + " " + Math.round(performance.now() - t0) + " ms）：聽到「" + (tx || "（空白）") + "」"); }
+        catch(e){ if (keyOf(main) && keyOf(other(main))) { try { tx = await sttCall(other(main), pcm, ""); add("⚠ 轉文字：" + NM[main] + " 失敗（" + e.message.slice(0, 60) + "），" + NM[other(main)] + " 可以用，系統會自動改用它。聽到「" + tx + "」"); }
+            catch(e3){ add("✗ 轉文字：兩家都失敗（" + e.message.slice(0, 50) + "／" + e3.message.slice(0, 50) + "）"); bad++; } }
+          else { add("✗ 轉文字失敗：" + e.message.slice(0, 90)); bad++; } }
+        if (!bad && !tx) { add("✗ 轉文字：沒有聽出內容 → 靠近手機再講一次"); bad++; } }
+      if (mode !== "follow") add("－ AI：這個模式不用 AI");
+      else if (!hasAI()) { add("✗ AI：沒有可用的金鑰 → 在「進階」貼金鑰"); bad++; }
+      else { const who = useGpt() ? "GPT " + ($("#vxgm").value.trim() || "gpt-5.4-mini") : "Claude", t0 = Date.now();
+        try { const o = await followCmd(tx || "把這一條的依據打開", true), acts = o.actions.map(a => a.op + (a.d ? " " + a.d : "")).join("、");
+          if (acts) add("✓ AI（" + who + " " + ((Date.now() - t0) / 1000).toFixed(1) + " 秒）：判斷要做「" + acts + "」（檢查時不會真的執行）");
+          else { add("✗ AI（" + who + "）有回應，但判斷這句話不用動作" + (o.reply ? "：" + String(o.reply).slice(0, 50) : "")); bad++; } }
+        catch(e){ const m = e.message; add("✗ AI 出錯（" + who + "）：" + m.slice(0, 110) + (/quota|billing|insufficient/i.test(m) ? " → OpenAI 帳號的額度用完了，要儲值" : /金鑰/.test(m) ? " → 金鑰要重貼" : /rate|limit|頻繁/i.test(m) ? " → 用得太頻繁被限流，等一分鐘" : "")); bad++; } }
+      add(bad ? "\n結論：有 " + bad + " 關不通過（上面打 ✗ 的）。" : "\n結論：每一關都通過。如果實際用還是不對，打開下面「🧾 最近幾句」截圖給我。");
+    } catch(e){ add("⚠ 檢查中斷：" + e.message); }
+    finally { btn.disabled = false; }
+  }
   function init(){
     { const old = LS.getItem("rtremote_sk"), sp = LS.getItem("rtremote_sp") || "groq"; if (old) { if (!LS.getItem("rtremote_sk_" + sp)) LS.setItem("rtremote_sk_" + sp, old); LS.removeItem("rtremote_sk"); } }
     $("#vxuse").checked = true; $("#aion").checked = true; $("#vxon").checked = LS.getItem("rtremote_vxon") !== "0";
@@ -1184,6 +1242,12 @@ const gsel = $("#vxllm").value === "gpt", ok = keyOf("openai");
         sayG("✓ " + who + " " + ((Date.now() - t0) / 1000).toFixed(1) + " 秒 → " + (o.actions.map(a => a.op + (a.d ? " " + a.d : "")).join("、") || "（沒有動作）")); }
       catch(e){ sayG("⚠ " + e.message); } };
     if (!loadProto.__vx) { const lp = loadProto; loadProto = async function(pr){ await lp(pr); hintUi(); if (listening && $("#mode").value === "follow" && revised().length && !hintsOf(curProto, revised())) learn(false); }; loadProto.__vx = 1; }
+    { const log = [], box = $("#vxlog"), SKIP = /^(聆聽中|載入聲紋模型|✓ 聲紋模型已載入|🤔 判斷中|測 |🔴)/;
+      const add = (k, el) => new MutationObserver(() => { const t = el.textContent.trim(); if (!t || SKIP.test(t) || (log.length && log[log.length - 1].t === t)) return;
+        log.push({k, t, at: new Date().toTimeString().slice(0, 8)}); if (log.length > 16) log.shift();
+        box.textContent = log.map(x => x.at + " " + x.k + "｜" + x.t).join("\n"); }).observe(el, {childList: true, characterData: true, subtree: true});
+      if (box && !box.__vx) { box.__vx = 1; add("聽", $("#vxs")); add("做", $("#vcs")); } }
+    $("#vxdiag").onclick = diag;
     setTimeout(hintUi, 1500);
     $("#vxdel").onclick = () => { LS.removeItem("rtremote_vp"); enr = []; say("聲紋已刪除"); ui(); };
     $("#vxload").onclick = () => loadModel().catch(() => {});
@@ -1197,7 +1261,7 @@ const gsel = $("#vxllm").value === "gpt", ok = keyOf("openai");
         res.push(n ? {pv, ms: sum / n, txt} : {pv, err}); }
       const ok = res.filter(r => !r.err).sort((x, y) => x.ms - y.ms), line = res.map(r => NM[r.pv] + (r.err ? " ⚠ " + r.err.slice(0, 40) : " " + Math.round(r.ms) + " ms")).join("、");
       if (!ok.length) { sayT("⚠ " + line); return; }
-      $("#vxp").value = ok[0].pv; LS.setItem("rtremote_sp", ok[0].pv); $("#vxm").placeholder = STT[ok[0].pv].model; ui();
+      $("#vxp").value = ok[0].pv; LS.setItem("rtremote_sp", ok[0].pv); $("#vxm").value = ""; LS.removeItem("rtremote_sm"); coolUntil = 0; $("#vxm").placeholder = STT[ok[0].pv].model; ui();
       sayT("✓ " + line + " → " + (ok.length > 1 ? "已設成比較快的 " : "只有這一家有金鑰：") + NM[ok[0].pv] + "　聽到：" + (ok[0].txt || "（沒聽出內容）")); };
     modelCached().then(c => { $("#vxload").textContent = c ? "載入聲紋模型（已下載過）" : "⬇ 下載聲紋模型（約 28 MB，只需一次，建議用 Wi-Fi）"; });
     ui();
