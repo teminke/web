@@ -77,7 +77,7 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
     <div class="padrow"><div id="pad">手指滑動＝移動紅點<br>點一下＝點那個位置</div><div id="sbar">⇕ 上下拉＝捲動</div></div></div>
   <div class="card">
     <div class="h">🎙 語音指令<select id="vl"><option value="zh-TW">中文</option><option value="en-US">English</option></select></div>
-    <div class="wk">模式<select id="mode"><option value="ptt">按住說話（現場用）</option><option value="wake">免持＋叫名字</option><option value="all">免持＋不用叫名字</option></select></div>
+    <div class="wk">模式<select id="mode"><option value="ptt">按住說話（現場用）</option><option value="wake">免持＋叫名字</option><option value="all">免持＋不用叫名字</option><option value="follow">🎧 跟講（不用叫名字，畫面自動跟著我講到哪）</option></select></div>
     <div class="wk" id="wkrow">名字<input type="text" id="wk" placeholder="例如：Brian,布萊恩"></div>
     <button id="ptt" class="big" type="button">🎙 按住說話，說完放開</button>
     <button id="vc" class="big" type="button">🎙 開始聽指令</button>
@@ -386,6 +386,7 @@ function fastPath(body, heard){          // only when nothing is left over once 
 }
 function handle(tx){
   tx = (tx || "").trim(); if (!tx) return;
+  if ($("#mode").value === "follow" && window.VX && aiReady()) { VX.follow(tx); return; }
   const mode = $("#mode").value;
   if (!aiReady()) { rulesRun(tx); return; }
   let body = tx;
@@ -765,7 +766,7 @@ window.VX = (() => {
           loud = hot ? loud + 1 : 0;
           if (loud >= 4) { seg = pre.slice(); pre = []; quiet = 0; voiced = loud; loud = 0; } }
         else { seg.push(fr); if (hot) { voiced++; quiet = 0; } else quiet++;
-          if (quiet >= 32 || seg.length >= 700) { const pcm = join(seg), ok = voiced >= 12; seg = null; quiet = 0; voiced = 0;
+          if (quiet >= ($("#mode").value === "follow" ? 24 : 32) || seg.length >= ($("#mode").value === "follow" ? 300 : 700)) { const pcm = join(seg), ok = voiced >= 12; seg = null; quiet = 0; voiced = 0;
             if (ok) segment(pcm, $("#vxon").checked && $("#mode").value !== "ptt"); } }
         if (++lvT % 5 === 0) $("#vxl").style.width = Math.min(100, Math.round(rms / 0.12 * 100)) + "%"; }
       rest = all.slice(o); };
@@ -818,6 +819,50 @@ window.VX = (() => {
     say("✓ 聲紋已建立。三段彼此的相似度 " + Math.min(...pair).toFixed(2) + "–" + Math.max(...pair).toFixed(2) + "；之後每句話會顯示分數，照著調門檻"); ui();
   }
 
+  // ---------------------------------------------------------------- 跟講模式：不用叫名字，Claude 判斷講到哪一行就把畫面移過去
+  const FSYS = `
+
+FOLLOW MODE IS ON. Most of what you hear now is not a command. The presenter is presenting the protocol to the audience line by line, in Mandarin mixed with English, and only the presenter's own voice reaches you. Your main job is to keep the highlighted line on the line the presenter is talking about.
+- Compare what was just said (with the recent speech given as context) against the line list. The lines are in English and the presenter paraphrases them in Mandarin, so match by meaning: stage, dose and fraction numbers, anatomy, drug or trial names, section names, revision labels.
+- If the presenter has clearly started on a different line from the current one, return one go action for that line (or label, when they name a label). Use line or item with d=1 only when they say to move on (下一個, 接下來, 再來 with nothing more specific).
+- Presentations run from top to bottom. Expect the next revised item or a line shortly after the current one. Jump backwards or far ahead only when the words clearly point there. A passing mention of another line is not a move.
+- If the presenter is still on the current line, is making a general remark, is answering a colleague, or you cannot tell, return no actions. A wrong jump in front of the audience is worse than a late one.
+- Speech arrives in short pieces that may be cut mid-sentence; a piece alone can be too little to act on, and that is fine.
+- Explicit instructions still work, without any name: 打開依據, 關掉, 下一項, 記一下…, 查一下…, 換到乳癌. Carry them out as usual. Use note only when the presenter asks to record something (記一下, 備忘, 寫下來). Use delNote, clickHere, proto, protoStep, pause, ask, ref, img, zoom and top only on a clear instruction.
+- src: for every action, "command" when the presenter asked for it, "follow" when you inferred it from the presentation.`;
+  const FSCHEMA = JSON.parse(JSON.stringify(SCHEMA));
+  FSCHEMA.properties.actions.items.required.push("src"); FSCHEMA.properties.actions.items.properties.src = {type: "string", enum: ["command", "follow"]};
+  const FOK = ["go", "label", "line", "item"];             // what an inferred (not spoken) action may do
+  let fBuf = [], fBusy = false, fHist = [];
+  async function followCmd(words){
+    const j = await claude({max_tokens: 4000, output_config: {effort: "low", format: {type: "json_schema", schema: FSCHEMA}},
+      system: [{type: "text", text: SYS + FSYS}, {type: "text", text: ctxStatic(), cache_control: {type: "ephemeral"}}],
+      messages: [{role: "user", content: ctxNow() + (fHist.length ? "\n\nRecent speech (context only, already handled): " + fHist.join(" / ") : "") + "\n\nJust said: " + words}]});
+    if (j.stop_reason === "max_tokens") throw new Error("回答被截斷");
+    const o = JSON.parse(textOf(j));
+    o.actions = (o.actions || []).filter(a => a && OPS.indexOf(a.op) >= 0 && (a.src === "command" || (FOK.indexOf(a.op) >= 0 && !(a.op === "go" && a.id === live.id))));
+    return o;
+  }
+  async function pump(){
+    fBusy = true;
+    while (fBuf.length) { const now = fBuf.join(" "); fBuf = []; const t0 = Date.now();
+      try { const o = await followCmd(now);
+        if (!o.actions.length) $("#vcs").textContent = "🎧 跟講中…（聽到：" + now.slice(-40) + "）";
+        else { const cmd = o.actions.some(a => a.src === "command"), done = await doActs(o.actions);
+          $("#vcs").textContent = (cmd ? "✓ " : "🎧 ") + (done.join("、") || o.reply) + "（" + ((Date.now() - t0) / 1000).toFixed(1) + " 秒；聽到：" + now.slice(-40) + "）";
+          if (cmd && navigator.vibrate) navigator.vibrate(40); } }
+      catch(e){ $("#vcs").textContent = "⚠ Claude：" + e.message; }
+      fHist.push(now.slice(-160)); if (fHist.length > 4) fHist.shift(); }
+    fBusy = false;
+  }
+  function follow(tx){
+    const bare = tx.replace(/[\s，,。.、！!？?]/g, "");
+    if (paused) { if (/繼續|resume/i.test(tx) && bare.length <= 12) { setPause(false); $("#vcs").textContent = "✓ 繼續"; } else $("#vcs").textContent = "⏸ 暫停中（聽到：" + tx + "）"; return; }
+    if (/暫停|pause/i.test(tx) && bare.length <= 12) { setPause(true); $("#vcs").textContent = "✓ 暫停"; return; }
+    if (fastPath(tx, tx)) return;
+    fBuf.push(tx); if (!fBusy) pump();
+  }
+
   // ---------------------------------------------------------------- 設定介面
   const active = () => !!$("#vxuse").checked && !!LS.getItem("rtremote_sk");
   function ui(){
@@ -849,7 +894,7 @@ window.VX = (() => {
     modelCached().then(c => { $("#vxload").textContent = c ? "載入聲紋模型（已下載過）" : "⬇ 下載聲紋模型（約 28 MB，只需一次，建議用 Wi-Fi）"; });
     ui();
   }
-  return {active, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _vad: vadMake, _s2t: s2t, _wav: wav};
+  return {active, follow, _followCmd: followCmd, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _vad: vadMake, _s2t: s2t, _wav: wav};
 })();
 VX.init();
 </script>
