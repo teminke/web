@@ -91,31 +91,24 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
   <div class="card"><div class="h">🖱 觸控板（螢幕上會出現紅點）</div>
     <div class="padrow"><div id="pad">手指滑動＝移動紅點<br>點一下＝點那個位置</div><div id="sbar">⇕ 上下拉＝捲動</div></div></div>
   <div class="card">
-    <div class="h">🔎 Claude 查詢（答案也會出現在螢幕右下角）<button id="askx" type="button">✕ 螢幕收起</button></div>
+    <div class="h">🔎 上網查詢（答案也會出現在螢幕右下角）<button id="askx" type="button">✕ 螢幕收起</button></div>
     <div class="wk"><input type="text" id="askin" placeholder="打字問，或用語音說「Brian，查一下……」"><button id="askgo" class="sm" type="button">查</button></div>
     <div id="askq" class="ns"></div><div id="aska"></div><div id="asks" class="ns"></div>
   </div>
   <details id="vxset"><summary>⚙ 設定</summary>
     <div class="ns" id="vxr" style="font-size:16px;color:#3d2466;font-weight:700"></div>
-    <div class="vxg" style="border-top:none;margin-top:4px">① 聽｜語音轉文字</div>
-    <div class="ns">把聲音變成文字，② 才有東西可以理解。不貼金鑰也能用：會改用手機內建辨識（有嗶聲、較慢、不能用聲紋）。</div>
-    <div class="wk">用哪一家<select id="vxp"><option value="groq">Groq（最快）</option><option value="openai">OpenAI</option></select></div>
-    <div class="wk">金鑰<input type="password" id="vxk" autocomplete="off"></div>
-    <div class="wk"><button id="vxtest" class="sm" type="button">測試</button><button id="vxkdel" class="sm" type="button">清除這把金鑰</button></div>
-    <div class="ns">兩家的金鑰都貼，其中一家被限流時會自動換另一家。</div>
-
-    <div class="vxg">② 懂｜理解我說的話</div>
+    <div class="vxg" style="border-top:none;margin-top:4px">① AI｜理解指令、上網查詢、預習</div>
     <div class="wk"><label><input type="checkbox" id="aion" checked> 聽懂自然語言（關掉＝只認固定關鍵字）</label></div>
     <div class="wk">用哪一家<select id="vxllm"><option value="gpt">GPT（最快）</option><option value="claude">Claude</option></select></div>
-    <div class="wk" id="vxgrow">GPT 模型<input type="text" id="vxgm" placeholder="gpt-5.4-mini" autocomplete="off"></div>
-    <div class="wk" id="vxdrow"><label><input type="checkbox" id="vxdir"> ⚡ 聲音直接給 GPT，不先轉文字（按住說話、免持不叫名字）</label></div>
-    <div class="wk">Claude 模型（查詢用）<select id="am"><option value="claude-opus-5-5">Opus 5.5（最準）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較快）</option><option value="claude-haiku-5-5">Haiku 5.5（最快）</option></select></div>
-    <div class="wk">Claude 金鑰<input type="password" id="ak" placeholder="sk-ant-…（只存在這支手機）" autocomplete="off"></div>
-    <div class="wk"><button id="vxgtest" class="sm" type="button">測試上面選的那一家</button><button id="akdel" class="sm" type="button">清除 Claude 金鑰</button></div>
+    <div class="wk vxG">GPT 模型<input type="text" id="vxgm" placeholder="gpt-5.4-mini" autocomplete="off"></div>
+    <div class="wk vxG">OpenAI 金鑰<input type="password" id="vxok" autocomplete="off"></div>
+    <div class="wk vxC">Claude 模型<select id="am"><option value="claude-opus-5-5">Opus 5.5（最準）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較快）</option><option value="claude-haiku-5-5">Haiku 5.5（最快）</option></select></div>
+    <div class="wk vxC">Claude 金鑰<input type="password" id="ak" placeholder="sk-ant-…（只存在這支手機）" autocomplete="off"></div>
+    <div class="wk"><button id="vxgtest" class="sm" type="button">測試</button><button id="akdel" class="sm vxC" type="button">清除 Claude 金鑰</button></div>
     <div class="ns" id="aks"></div>
-    <div class="ns">GPT 用 ① 的 OpenAI 金鑰。上網查詢和預習一律用 Claude，所以 Claude 金鑰要留著。</div>
+    <div class="ns">指令、上網查詢、預習都用上面選的這一家。</div>
 
-    <div class="vxg">③ 聲紋｜免持時只聽我</div>
+    <div class="vxg">② 聲紋｜免持時只聽我</div>
     <div class="wk"><label><input type="checkbox" id="vxon" checked> 只聽我的聲音</label></div>
     <button id="vxe" class="big" type="button">🎙 錄我的聲音</button>
     <div class="ns">照平常報告的音量唸：「Brian，下一行。Brian，打開依據。Brian，記一下，這一條大家同意。Brian，跳到直腸癌 A2。」</div>
@@ -123,9 +116,16 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
     <div class="ns">自己講的常被擋→往左調；別人講的會過→往右調。</div>
 
     <details id="vxadv"><summary>進階</summary>
-      <div class="wk"><label><input type="checkbox" id="vxuse" checked> 用這一頁自己的收音（關掉＝改用手機內建辨識）</label></div>
-      <div class="wk">轉文字模型<input type="text" id="vxm" autocomplete="off"></div>
+      <div class="vxg" style="border-top:none;margin-top:4px">語音轉文字（把聲音變成文字）</div>
+      <div class="wk">用哪一家<select id="vxp"><option value="groq">Groq</option><option value="openai">OpenAI</option></select></div>
+      <div class="wk">金鑰<input type="password" id="vxk" autocomplete="off"></div>
+      <div class="wk">模型<input type="text" id="vxm" autocomplete="off"></div>
+      <div class="wk"><button id="vxtest" class="sm" type="button">測試</button><button id="vxkdel" class="sm" type="button">清除這把金鑰</button></div>
+      <div class="ns">兩家的金鑰都貼，其中一家被限流時會自動換另一家。都沒貼＝改用手機內建辨識（有嗶聲、較慢、不能用聲紋）。</div>
+      <div class="vxg">其他</div>
+      <div class="wk"><label><input type="checkbox" id="vxdir"> 聲音直接給 GPT，不先轉文字（實測較慢）</label></div>
       <div class="wk">GPT 聲音模型<input type="text" id="vxam" placeholder="自動（gpt-audio-mini…）" autocomplete="off"></div>
+      <div class="wk"><label><input type="checkbox" id="vxuse" checked> 用這一頁自己的收音（關掉＝改用手機內建辨識）</label></div>
       <div class="wk"><label><input type="checkbox" id="vxpar"> 聲紋和轉文字同時做（別人的聲音也會送去轉文字）</label></div>
       <div class="wk"><button id="vxload" class="sm" type="button">⬇ 下載聲紋模型</button><button id="vxdel" class="sm" type="button">刪除聲紋</button><button id="aktest" class="sm" type="button">測試 Claude 金鑰</button></div>
       <div class="ns">聲紋比對在這支手機上做；通過的那一句才送去轉文字。聲紋和金鑰只存在這支手機。</div>
@@ -922,6 +922,31 @@ window.VX = (() => {
     const o = JSON.parse(j.choices[0].message.content); o.actions = (o.actions || []).filter(a => a && OPS.indexOf(a.op) >= 0); return o;
   }
 
+  // ---------------------------------------------------------------- 上網查詢也用 GPT（Responses API ＋ web_search）
+  let wsTool = "web_search", noRE2 = false;
+  async function gptAsk(q){
+    const my = ++askN, gm = $("#vxgm").value.trim() || "gpt-5.4-mini";
+    $("#askq").textContent = "問：" + q; $("#aska").textContent = "🔎 GPT 上網查詢中…"; $("#asks").innerHTML = "";
+    send({op: "answer", q: q, a: "🔎 Searching…", src: []});
+    try {
+      let j = null;
+      for (let i = 0; i < 3; i++) {
+        const body = {model: gm, instructions: ASK_SYS, input: ctxNow() + "\n\nQuestion: " + q, tools: [{type: wsTool}]}; if (!noRE2) body.reasoning = {effort: "low"};
+        const r = await fetch("https://api.openai.com/v1/responses", {method: "POST", headers: {"content-type": "application/json", Authorization: "Bearer " + keyOf("openai")}, body: JSON.stringify(body)});
+        j = await r.json().catch(() => ({})); if (r.ok) break;
+        const m = (j.error && j.error.message) || ("HTTP " + r.status);
+        if (r.status === 400 && !noRE2 && /reasoning/i.test(m)) { noRE2 = true; continue; }
+        if (r.status === 400 && wsTool === "web_search" && /web_search|tool/i.test(m)) { wsTool = "web_search_preview"; continue; }
+        throw new Error(r.status === 401 ? "OpenAI 金鑰不對或已失效" : m.slice(0, 120)); }
+      if (my !== askN) return;
+      let a = ""; const src = [], seen = {};
+      (j.output || []).forEach(it => { if (it.type === "message") (it.content || []).forEach(c => { if (c.type === "output_text") { a += c.text || "";
+        (c.annotations || []).forEach(x => { if (x.type === "url_citation" && x.url && /^https?:\/\//.test(x.url) && !seen[x.url]) { seen[x.url] = 1; src.push({u: x.url, t: String(x.title || "").slice(0, 120)}); } }); } }); });
+      a = a.replace(/\s*\(\[[^\]]*\]\(https?:[^)]*\)\)/g, "").replace(/\[([^\]]*)\]\(https?:[^)]*\)/g, "$1").trim() || "（沒有得到答案）";
+      $("#aska").textContent = a; showSrc(src.slice(0, 6)); send({op: "answer", q: q, a: a, src: src.slice(0, 6)});
+    } catch(e){ if (my !== askN) return; $("#aska").textContent = "⚠ 查詢失敗：" + e.message; send({op: "answer", q: q, a: "⚠ " + e.message, src: []}); }
+  }
+
   // ---------------------------------------------------------------- 聲音直接給 GPT（跳過轉文字）：只有 GPT 有能直接聽聲音的模型，Claude 沒有
   const AUD = ["gpt-audio-mini", "gpt-audio-1.5", "gpt-audio"];
   let dirFail = 0, dirOff = false;
@@ -1008,6 +1033,9 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     const rv = ls.filter(x => /[AB]\d/.test(x[1] || "")); if (!rv.length) return 0;
     if (hintsOf(pr, rv)) return rv.length;
     const p = PROTOS.find(x => x[0] === pr);
+    const umsg = "Protocol: " + (p ? p[2] + " / " + p[1] : pr) + "\nLines (id | revision label | text):\n" + rv.map(x => x[0] + " | " + x[1] + " | " + x[2]).join("\n");
+    if (useGpt()) { const h = {}; ((await gpt(HSYS, umsg, HSCHEMA)).hints || []).forEach(x => { if (x && x.id && Array.isArray(x.k)) h[x.id] = x.k.map(String).filter(k => k.trim()).slice(0, 12); });
+      LS.setItem("rtremote_hints|" + pr, JSON.stringify({sig: sigOf(rv), h})); idxKey = ""; return rv.length; }
     const j = await claude({max_tokens: 16000, output_config: {effort: "low", format: {type: "json_schema", schema: HSCHEMA}}, system: HSYS,
       messages: [{role: "user", content: "Protocol: " + (p ? p[2] + " / " + p[1] : pr) + "\nLines (id | revision label | text):\n" + rv.map(x => x[0] + " | " + x[1] + " | " + x[2]).join("\n")}]});
     if (j.stop_reason === "max_tokens") throw new Error("預習的回答被截斷");
@@ -1016,7 +1044,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     return Object.keys(h).length;
   }
   function learn(all){                     // all = 十份都預習（電腦開過的才有行清單）
-    if (learning || !aiReady()) { if (!aiReady()) $("#vxh").textContent = "預習要先設 Claude 金鑰"; return learning; }
+    if (learning || !aiReady()) { if (!aiReady()) $("#vxh").textContent = "預習要先貼金鑰（⚙ 設定）"; return learning; }
     learning = (async () => { let n = 0, miss = [];
       for (const p of (all ? PROTOS : PROTOS.filter(x => x[0] === curProto))) {
         try { const ls = p[0] === curProto ? lines : (((await api("GET", "lines/" + p[0])) || {}).lines || []);
@@ -1112,9 +1140,11 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     $("#vxtv").textContent = (+$("#vxt").value).toFixed(2);
     const NM = {groq: "Groq", openai: "OpenAI"}, ck = !!LS.getItem("rtremote_ak");
     const hear = !$("#vxuse").checked ? "手機內建" : k ? NM[pv] + (k2 ? "（備援 " + NM[other(pv)] + "）" : "") : k2 ? NM[other(pv)] + "（" + NM[pv] + " 沒金鑰）" : "⚠ 沒金鑰，先用手機內建";
-    const und = !$("#aion").checked ? "只認固定關鍵字" : !ck ? "⚠ 沒 Claude 金鑰，只認固定關鍵字" : useGpt() && $("#vxdir").checked ? "GPT 直接聽聲音（按住說話、免持不叫名字）" : useGpt() ? "GPT " + ($("#vxgm").value.trim() || "gpt-5.4-mini") : $("#am").selectedOptions[0].textContent.split("（")[0];
+const gsel = $("#vxllm").value === "gpt", ok = keyOf("openai");
+    const und = !$("#aion").checked ? "只認固定關鍵字" : useGpt() ? ($("#vxdir").checked ? "GPT 直接聽聲音" : "GPT " + ($("#vxgm").value.trim() || "gpt-5.4-mini")) : ck ? (gsel ? "Claude " : "") + $("#am").selectedOptions[0].textContent.split("（")[0] + (gsel ? "（沒 OpenAI 金鑰）" : "") : "⚠ 沒金鑰，只認固定關鍵字";
+    $("#vxok").value = ""; $("#vxok").placeholder = ok ? "已存：…" + ok.slice(-4) + "（要換就貼新的）" : "sk-…（只存在這支手機）";
     $("#vxst").textContent = "聽：" + hear + "　懂：" + und + "　聲紋：" + (vp ? ($("#vxon").checked ? "✓ 只聽我" : "已關") : "還沒錄");
-    $("#vxgrow").hidden = $("#vxdrow").hidden = $("#vxllm").value !== "gpt";
+    document.querySelectorAll("#vxset .vxG").forEach(e => { e.hidden = !gsel; }); document.querySelectorAll("#vxset .vxC").forEach(e => { e.hidden = gsel; });
   }
   function init(){
     { const old = LS.getItem("rtremote_sk"), sp = LS.getItem("rtremote_sp") || "groq"; if (old) { if (!LS.getItem("rtremote_sk_" + sp)) LS.setItem("rtremote_sk_" + sp, old); LS.removeItem("rtremote_sk"); } }
@@ -1131,10 +1161,14 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     $("#vxe").onclick = enroll;
     $("#vxpar").checked = LS.getItem("rtremote_vxpar") === "1"; $("#vxpar").onchange = () => LS.setItem("rtremote_vxpar", $("#vxpar").checked ? "1" : "0");
     $("#vxlearn").onclick = () => learn(true);
+    if (!aiReady.__vx) { aiReady = function(){ return $("#aion").checked && (useGpt() || !!LS.getItem("rtremote_ak")); }; aiReady.__vx = 1;
+      const ask0 = ask; ask = function(q){ return useGpt() ? gptAsk(q) : ask0(q); }; }
+    $("#askgo").onclick = () => { const q = $("#askin").value.trim(); if (!q) return; if (!useGpt() && !LS.getItem("rtremote_ak")) { $("#aska").textContent = "要先在「⚙ 設定」貼金鑰"; return; } $("#askin").value = ""; ask(q); };
+    $("#vxok").onchange = () => { const v = $("#vxok").value.trim(); if (v) { LS.setItem("rtremote_sk_openai", v); say("OpenAI 金鑰已存在這支手機。按「測試」試試看。"); } ui(); };
     if (!LS.getItem("rtremote_am")) { LS.setItem("rtremote_am", "claude-haiku-5-5"); $("#am").value = "claude-haiku-5-5"; }      // 這一頁預設用最快的 Haiku
     $("#vxdir").checked = LS.getItem("rtremote_dir") === "1"; $("#vxdir").onchange = () => { LS.setItem("rtremote_dir", $("#vxdir").checked ? "1" : "0"); dirOff = false; dirFail = 0; ui(); };
     $("#vxam").value = LS.getItem("rtremote_audm_own") || ""; $("#vxam").onchange = () => { const v = $("#vxam").value.trim(); if (v) LS.setItem("rtremote_audm_own", v); else LS.removeItem("rtremote_audm_own"); dirOff = false; dirFail = 0; };
-    $("#vxllm").value = LS.getItem("rtremote_llm") || "gpt";      // 實測 GPT mini 最快，當預設（沒有 OpenAI 金鑰時自動用 Claude） $("#vxllm").onchange = () => { LS.setItem("rtremote_llm", $("#vxllm").value); noRE = false; ui(); };
+    $("#vxllm").value = LS.getItem("rtremote_llm") || "gpt"; $("#vxllm").onchange = () => { LS.setItem("rtremote_llm", $("#vxllm").value); noRE = false; ui(); };
     $("#vxgm").value = LS.getItem("rtremote_gm") || ""; $("#vxgm").onchange = () => { const v = $("#vxgm").value.trim(); if (v) LS.setItem("rtremote_gm", v); else LS.removeItem("rtremote_gm"); noRE = false; ui(); };
     if (!aiKeyUi.__vx) { const ak0 = aiKeyUi; aiKeyUi = function(){ ak0(); ui(); }; aiKeyUi.__vx = 1; }
     if (!claudeCmd) { const pc = parseCmd; claudeCmd = pc; parseCmd = async words => useGpt() ? gpt(SYS + "\n\n" + ctxStatic(), ctxNow() + "\n\nPresenter said: " + words, SCHEMA) : pc(words); }
@@ -1155,7 +1189,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     modelCached().then(c => { $("#vxload").textContent = c ? "載入聲紋模型（已下載過）" : "⬇ 下載聲紋模型（約 28 MB，只需一次，建議用 Wi-Fi）"; });
     ui();
   }
-  return {active, dict, quick: tx => quickNote(tx) || quickProto(tx), follow, learn, _hint: hint, _followCmd: followCmd, _match: localMatch, _build: build, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _audio: audioCmd, _vad: vadMake, _s2t: s2t, _wav: wav};
+  return {active, dict, quick: tx => quickNote(tx) || quickProto(tx), follow, learn, _hint: hint, _followCmd: followCmd, _match: localMatch, _build: build, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _audio: audioCmd, _ask: gptAsk, _vad: vadMake, _s2t: s2t, _wav: wav};
 })();
 VX.init();
 </script>
