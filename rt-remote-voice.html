@@ -89,6 +89,8 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
     <div class="ns" id="vxst"></div>
     <div class="ns" id="vxs" style="font-size:16px;color:#3d2466;font-weight:700;min-height:1.4em"></div>
     <div style="height:6px;background:#ece4f7;border-radius:3px;overflow:hidden;margin:4px 0"><div id="vxl" style="height:6px;width:0;background:#5b3a8c"></div></div>
+    <div class="ns" id="vxh"></div>
+    <div class="wk"><button id="vxlearn" class="sm" type="button">📚 預習十份（跟講用，約 1–2 分鐘）</button></div>
     <details id="vxset"><summary>⚙ 聲紋版設定</summary>
       <div class="wk"><label><input type="checkbox" id="vxuse" checked> 用聲紋版收音（關掉＝跟原本那一頁一樣）</label></div>
       <div class="wk">語音轉文字<select id="vxp"><option value="groq">Groq（最快，預設）</option><option value="openai">OpenAI</option></select></div>
@@ -96,6 +98,7 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
       <div class="wk">模型<input type="text" id="vxm" autocomplete="off"></div>
       <div class="wk"><button id="vxtest" class="sm" type="button">測試轉文字</button><button id="vxkdel" class="sm" type="button">清除金鑰</button></div>
       <div class="wk"><label><input type="checkbox" id="vxon" checked> 免持時只聽我的聲音（聲紋）</label></div>
+      <div class="wk"><label><input type="checkbox" id="vxpar"> ⚡ 聲紋和轉文字同時做（快約半秒；但別人的聲音也會送去轉文字）</label></div>
       <div class="wk"><button id="vxload" class="sm" type="button">⬇ 下載聲紋模型</button></div>
       <div class="ns">錄的時候照平常報告的音量，唸：「Brian，下一行。Brian，打開依據。Brian，記一下，這一條大家同意。Brian，跳到直腸癌 A2。」</div>
       <button id="vxe" class="big" type="button">🎙 錄我的聲音</button>
@@ -743,13 +746,15 @@ window.VX = (() => {
   let chain = Promise.resolve();
   function segment(pcm, check){ chain = chain.then(() => one(pcm, check)).catch(e => say("⚠ " + e.message)); }
   async function one(pcm, check){
-    let tag = "";
+    let tag = "", early = null;
+    const t1 = performance.now();
     if (check) { const ref = enrolled();
-      if (ref) { const t0 = performance.now(), v = await embed(pcm); if (!v) return;
+      if (ref) { if ($("#vxpar").checked) { early = stt(pcm); early.catch(() => {}); }
+        const t0 = performance.now(), v = await embed(pcm); if (!v) return;
         const sc = dot(v, ref), thr = +$("#vxt").value; tag = "🔒 " + sc.toFixed(2) + "（" + Math.round(performance.now() - t0) + " ms）";
         if (sc < thr) { say(tag + " ✗ 不像你的聲音，略過"); return; } } }
     say((tag ? tag + " ✓　" : "") + "轉文字中…");
-    const t1 = performance.now(), tx = await stt(pcm);
+    const tx = await (early || stt(pcm));
     say((tag ? tag + " ✓　" : "") + (tx ? "聽到：" + tx : "（沒聽出內容）") + "（" + Math.round(performance.now() - t1) + " ms）");
     if (tx) handle(tx);
   }
@@ -766,7 +771,7 @@ window.VX = (() => {
           loud = hot ? loud + 1 : 0;
           if (loud >= 4) { seg = pre.slice(); pre = []; quiet = 0; voiced = loud; loud = 0; } }
         else { seg.push(fr); if (hot) { voiced++; quiet = 0; } else quiet++;
-          if (quiet >= ($("#mode").value === "follow" ? 24 : 32) || seg.length >= ($("#mode").value === "follow" ? 300 : 700)) { const pcm = join(seg), ok = voiced >= 12; seg = null; quiet = 0; voiced = 0;
+          if (quiet >= ($("#mode").value === "follow" ? 15 : 32) || seg.length >= ($("#mode").value === "follow" ? 175 : 700)) { const pcm = join(seg), ok = voiced >= 12; seg = null; quiet = 0; voiced = 0;
             if (ok) segment(pcm, $("#vxon").checked && $("#mode").value !== "ptt"); } }
         if (++lvT % 5 === 0) $("#vxl").style.width = Math.min(100, Math.round(rms / 0.12 * 100)) + "%"; }
       rest = all.slice(o); };
@@ -776,6 +781,7 @@ window.VX = (() => {
     try { await micOpen(); } catch(e){ say("麥克風被擋：請允許這一頁使用麥克風"); return; }
     if ($("#vxon").checked && enrolled()) loadModel().catch(() => {});
     vadSink = vadMake(); sinks.add(vadSink); listening = true;
+    if ($("#mode").value === "follow" && revised().length && !hintsOf(curProto, revised())) learn(false);
     $("#vc").classList.add("on"); $("#vc").textContent = "⏹ 停止聽指令"; $("#vcs").textContent = "聆聽中（聲紋版）…";
   }
   function stop(){
@@ -843,10 +849,79 @@ FOLLOW MODE IS ON. Most of what you hear now is not a command. The presenter is 
     o.actions = (o.actions || []).filter(a => a && OPS.indexOf(a.op) >= 0 && (a.src === "command" || (FOK.indexOf(a.op) >= 0 && !(a.op === "go" && a.id === live.id))));
     return o;
   }
+  // ---- 預習：Claude 先替每一個修訂行列出「報告時會講到的詞」，存在手機；跟講時在手機上直接比對，不用每句等 Claude
+  const HSYS = `You prepare keyword hints so that a phone can follow a presenter in real time.
+The presenter is a radiation oncologist in Taiwan presenting revised lines of a department radiotherapy protocol (English text) to colleagues, speaking Mandarin (Traditional Chinese) mixed with English medical terms. A speech recogniser turns the speech into text, and the phone looks for your keywords in that text to tell which line is being presented.
+For each line, list 6 to 10 short keywords or phrases the presenter is likely to say out loud when presenting that line and its revision:
+- Traditional Chinese terms as spoken in Taiwan clinics (2 to 6 characters each), for example 鼠蹊淋巴結, 短療程, 器官保留, 免疫治療.
+- English terms, abbreviations and trial names exactly as spoken (dMMR, SIB, RAPIDO, short course).
+- Stage, dose and fraction numbers as digits (T3, N1, 45, 50.4, 25).
+Prefer terms that tell this line apart from the other lines; skip words that fit almost every line (放療, 病人, 劑量, RT, Gy). No sentences.`;
+  const HSCHEMA = {type: "object", additionalProperties: false, required: ["hints"], properties: {hints: {type: "array", items: {type: "object", additionalProperties: false, required: ["id", "k"], properties: {id: {type: "string"}, k: {type: "array", items: {type: "string"}}}}}}};
+  const norm = t => String(t || "").toLowerCase().replace(/[\s，,。.、！!？?：:；;（）()「」"'\-–—\/~～]/g, "");
+  const STOPW = new Set("the and for with from that this these those than then are was were has have had not may can should must will would could into onto over under per also such only both each any all when where which while after before about above below between within without other others more most less least very".split(" "));
+  const sigOf = ls => { let h = 7; for (const x of ls) for (const c of x[0] + "|" + x[1] + "|" + x[2]) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ls.length + ":" + h; };
+  const revised = () => lines.filter(x => /[AB]\d/.test(x[1] || ""));
+  function hintsOf(pr, ls){ try { const o = JSON.parse(LS.getItem("rtremote_hints|" + pr) || "null"); return o && o.sig === sigOf(ls) ? o.h : null; } catch(e){ return null; } }
+  let learning = null, idx = null, idxKey = "";
+  async function learnOne(pr, ls){
+    const rv = ls.filter(x => /[AB]\d/.test(x[1] || "")); if (!rv.length) return 0;
+    if (hintsOf(pr, rv)) return rv.length;
+    const p = PROTOS.find(x => x[0] === pr);
+    const j = await claude({max_tokens: 16000, output_config: {effort: "low", format: {type: "json_schema", schema: HSCHEMA}}, system: HSYS,
+      messages: [{role: "user", content: "Protocol: " + (p ? p[2] + " / " + p[1] : pr) + "\nLines (id | revision label | text):\n" + rv.map(x => x[0] + " | " + x[1] + " | " + x[2]).join("\n")}]});
+    if (j.stop_reason === "max_tokens") throw new Error("預習的回答被截斷");
+    const h = {}; (JSON.parse(textOf(j)).hints || []).forEach(x => { if (x && x.id && Array.isArray(x.k)) h[x.id] = x.k.map(String).filter(k => k.trim()).slice(0, 12); });
+    LS.setItem("rtremote_hints|" + pr, JSON.stringify({sig: sigOf(rv), h})); idxKey = "";
+    return Object.keys(h).length;
+  }
+  function learn(all){                     // all = 十份都預習（電腦開過的才有行清單）
+    if (learning || !aiReady()) { if (!aiReady()) $("#vxh").textContent = "預習要先設 Claude 金鑰"; return learning; }
+    learning = (async () => { let n = 0, miss = [];
+      for (const p of (all ? PROTOS : PROTOS.filter(x => x[0] === curProto))) {
+        try { const ls = p[0] === curProto ? lines : (((await api("GET", "lines/" + p[0])) || {}).lines || []);
+          if (!ls.length) { miss.push(p[1]); continue; }
+          $("#vxh").textContent = "📚 預習 " + p[1] + "…"; n += await learnOne(p[0], ls); }
+        catch(e){ $("#vxh").textContent = "⚠ 預習 " + p[1] + " 失敗：" + e.message; learning = null; return; } }
+      learning = null; hintUi(miss);
+    })();
+    return learning;
+  }
+  function hintUi(miss){ const rv = revised(), h = rv.length ? hintsOf(curProto, rv) : null;
+    $("#vxh").textContent = (h ? "📚 這一份已預習（" + Object.keys(h).length + " 行）：跟講時手機直接比對" : rv.length ? "📚 這一份還沒預習（按下面的按鈕，或開始跟講時會自動做）" : "📚 還沒收到這一份的行清單")
+      + (miss && miss.length ? "｜電腦還沒開過：" + miss.join("、") : ""); }
+  function build(){                        // 每一行的關鍵詞＋權重（越少行有的詞越重）
+    const rv = revised(), h = hintsOf(curProto, rv), key = curProto + "|" + sigOf(lines) + "|" + (h ? 1 : 0);
+    if (key === idxKey) return idx;
+    const rows = lines.map(x => { const ks = new Map();
+      (String(x[2] || "").match(/[A-Za-z][A-Za-z0-9]{2,}|\d+(?:\.\d+)?/g) || []).forEach(t => { t = t.toLowerCase(); if (STOPW.has(t)) return; t = norm(t); if (t.length >= 2) ks.set(t, 1); });
+      ((h && h[x[0]]) || []).forEach(k => { k = norm(k); if (k.length >= 2) ks.set(k, 1.6); });
+      return {id: x[0], label: x[1] || "", ks}; });
+    const df = new Map(); rows.forEach(r => r.ks.forEach((_, k) => df.set(k, (df.get(k) || 0) + 1)));
+    rows.forEach(r => r.ks.forEach((w, k) => r.ks.set(k, w * Math.log(1 + rows.length / df.get(k)) * (/^\d+$/.test(k) && k.length < 3 ? 0.5 : 1))));
+    idxKey = key; idx = {rows, hinted: !!h}; return idx;
+  }
+  let lastTx = "", lastMove = 0, lastTo = "";
+  function localMatch(tx){                 // -> {id, label, score} 或 null（沒把握就交給 Claude）
+    const ix = build(); if (!ix || !ix.hinted) return null;
+    const text = norm(lastTx + " " + tx); lastTx = tx.slice(-60);
+    const curId = Date.now() - lastMove < 4000 && lastTo ? lastTo : live.id, ci = ix.rows.findIndex(r => r.id === curId);
+    let best = null, second = 0, cur = 0;
+    ix.rows.forEach((r, i) => { let s = 0, hits = 0; r.ks.forEach((w, k) => { if (text.indexOf(k) >= 0) { s += w; hits++; } });
+      if (ci >= 0 && i !== ci) s *= i > ci && i - ci <= 25 ? 1.25 : i < ci ? 0.75 : 1;
+      if (i === ci) { cur = s; return; }
+      if (!best || s > best.s) { if (best && Math.abs(i - best.i) > 2) second = Math.max(second, best.s); best = {s, hits, i, r}; }
+      else if (Math.abs(i - best.i) > 2) second = Math.max(second, s); });
+    if (!best || best.hits < 2 || best.s < 4 || best.s < second * 1.35 || best.s < cur * 1.3 + 1) return null;
+    if (Date.now() - lastMove < 2500 && best.s < 7) return null;
+    return {id: best.r.id, label: best.r.label, score: best.s};
+  }
+  const CMDISH = /依據|打開|開啟|關掉|關閉|記一下|備忘|寫下|查一下|搜尋|換到|切到|跳到|放大|縮小|大圖|刪除|最上面|下一|上一|reference|open|close|note/i;
   async function pump(){
     fBusy = true;
     while (fBuf.length) { const now = fBuf.join(" "); fBuf = []; const t0 = Date.now();
       try { const o = await followCmd(now);
+        if (lastMove > t0) o.actions = o.actions.filter(a => a.src === "command");      // 等 Claude 的時候手機已經先跟上了：不讓舊的判斷把畫面拉回去
         if (!o.actions.length) $("#vcs").textContent = "🎧 跟講中…（聽到：" + now.slice(-40) + "）";
         else { const cmd = o.actions.some(a => a.src === "command"), done = await doActs(o.actions);
           $("#vcs").textContent = (cmd ? "✓ " : "🎧 ") + (done.join("、") || o.reply) + "（" + ((Date.now() - t0) / 1000).toFixed(1) + " 秒；聽到：" + now.slice(-40) + "）";
@@ -860,6 +935,11 @@ FOLLOW MODE IS ON. Most of what you hear now is not a command. The presenter is 
     if (paused) { if (/繼續|resume/i.test(tx) && bare.length <= 12) { setPause(false); $("#vcs").textContent = "✓ 繼續"; } else $("#vcs").textContent = "⏸ 暫停中（聽到：" + tx + "）"; return; }
     if (/暫停|pause/i.test(tx) && bare.length <= 12) { setPause(true); $("#vcs").textContent = "✓ 暫停"; return; }
     if (fastPath(tx, tx)) return;
+    const m = localMatch(tx);
+    if (m) { lastMove = Date.now(); lastTo = m.id; send({op: "go", id: m.id});
+      $("#vcs").textContent = "⚡🎧 跟到 " + (m.label || m.id) + "（手機直接比對；聽到：" + tx.slice(-40) + "）";
+      if (!CMDISH.test(tx)) return; }
+    else if (norm(tx).length < 5 && !CMDISH.test(tx)) return;
     fBuf.push(tx); if (!fBusy) pump();
   }
 
@@ -885,6 +965,10 @@ FOLLOW MODE IS ON. Most of what you hear now is not a command. The presenter is 
     $("#vxkdel").onclick = () => { LS.removeItem("rtremote_sk"); stop(); ui(); };
     $("#vxt").oninput = () => { LS.setItem("rtremote_vt", $("#vxt").value); $("#vxtv").textContent = (+$("#vxt").value).toFixed(2); };
     $("#vxe").onclick = enroll;
+    $("#vxpar").checked = LS.getItem("rtremote_vxpar") === "1"; $("#vxpar").onchange = () => LS.setItem("rtremote_vxpar", $("#vxpar").checked ? "1" : "0");
+    $("#vxlearn").onclick = () => learn(true);
+    const lp = loadProto; loadProto = async function(pr){ await lp(pr); hintUi(); if (listening && $("#mode").value === "follow" && revised().length && !hintsOf(curProto, revised())) learn(false); };
+    setTimeout(hintUi, 1500);
     $("#vxdel").onclick = () => { LS.removeItem("rtremote_vp"); enr = []; say("聲紋已刪除"); ui(); };
     $("#vxload").onclick = () => loadModel().catch(() => {});
     $("#vxtest").onclick = async () => { if (!LS.getItem("rtremote_sk")) { say("先貼語音轉文字的金鑰"); return; }
@@ -894,7 +978,7 @@ FOLLOW MODE IS ON. Most of what you hear now is not a command. The presenter is 
     modelCached().then(c => { $("#vxload").textContent = c ? "載入聲紋模型（已下載過）" : "⬇ 下載聲紋模型（約 28 MB，只需一次，建議用 Wi-Fi）"; });
     ui();
   }
-  return {active, follow, _followCmd: followCmd, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _vad: vadMake, _s2t: s2t, _wav: wav};
+  return {active, follow, learn, _followCmd: followCmd, _match: localMatch, _build: build, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _vad: vadMake, _s2t: s2t, _wav: wav};
 })();
 VX.init();
 </script>
