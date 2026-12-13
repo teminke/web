@@ -265,6 +265,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 $("#vl").value = LS.getItem("rtremote_vl") || "zh-TW"; $("#vl").onchange = () => LS.setItem("rtremote_vl", $("#vl").value);
 let dictR = null;
 $("#dict").onclick = () => {
+  if (window.VX && VX.active()) { VX.dict(); return; }
   if (dictR) { dictR.stop(); return; }
   if (!SR) { $("#ns").textContent = "這支手機的瀏覽器不支援語音辨識：請用鍵盤上的麥克風鍵"; $("#note").focus(); return; }
   if (vcR) vcStop();
@@ -763,7 +764,8 @@ window.VX = (() => {
   let listening = false, vadSink = null;
   function vadMake(){
     const HOP = 320; let rest = new Float32Array(0), noise = 0.004, pre = [], seg = null, loud = 0, quiet = 0, voiced = 0, lvT = 0;
-    return buf => { const all = join([rest, buf]); let o = 0;
+    return buf => { if (dictOn) { rest = new Float32Array(0); pre = []; seg = null; loud = quiet = voiced = 0; return; }
+      const all = join([rest, buf]); let o = 0;
       for (; o + HOP <= all.length; o += HOP) { const fr = all.slice(o, o + HOP); let e = 0; for (let i = 0; i < HOP; i++) e += fr[i] * fr[i]; const rms = Math.sqrt(e / HOP);
         const thr = Math.max(0.012, noise * 3.2), hot = rms > thr;
         if (!seg) { if (!hot) noise = 0.97 * noise + 0.03 * rms;
@@ -943,6 +945,25 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     fBuf.push(tx); if (!fBusy) pump();
   }
 
+  // ---------------------------------------------------------------- 備忘的「🎤 口述」：按一下開始、再按一下結束（自己收音；這段話不會被當成指令或報告）
+  let dictOn = false, dictParts = null, dictSink = null, dictTimer = 0;
+  async function dict(){
+    const ta = $("#note"), btn = $("#dict");
+    if (dictOn) { dictOn = false; clearTimeout(dictTimer); sinks.delete(dictSink); btn.classList.remove("on"); btn.textContent = "🎤 口述";
+      const pcm = join(dictParts || []); dictParts = null;
+      if (pcm.length < SR16 * 0.4) { $("#ns").textContent = "（太短，沒聽到內容）"; return; }
+      $("#ns").textContent = "轉文字中…";
+      try { const t = await stt(pcm); if (!t) { $("#ns").textContent = "（沒聽出內容，再試一次）"; return; }
+        ta.value = ta.value + (ta.value && !/\s$/.test(ta.value) ? ($("#vl").value === "zh-TW" ? "，" : " ") : "") + t; saveNote(ta, $("#ns")); }
+      catch(e){ $("#ns").textContent = "⚠ " + e.message; }
+      return; }
+    if (ta.disabled) { $("#ns").textContent = "要先選一行：在電腦或下面「這一份的每一行」點一行，備忘才有地方放"; return; }
+    try { await micOpen(); } catch(e){ $("#ns").textContent = "麥克風被擋：請允許這一頁使用麥克風"; return; }
+    dictParts = []; dictSink = b => dictParts.push(b); sinks.add(dictSink); dictOn = true;
+    btn.classList.add("on"); btn.textContent = "⏹ 停止"; $("#ns").textContent = "🔴 口述中…講完按「停止」";
+    dictTimer = setTimeout(() => { if (dictOn) dict(); }, 90000);
+  }
+
   // ---------------------------------------------------------------- 設定介面
   const active = () => !!$("#vxuse").checked && !!LS.getItem("rtremote_sk");
   function ui(){
@@ -978,7 +999,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     modelCached().then(c => { $("#vxload").textContent = c ? "載入聲紋模型（已下載過）" : "⬇ 下載聲紋模型（約 28 MB，只需一次，建議用 Wi-Fi）"; });
     ui();
   }
-  return {active, follow, learn, _followCmd: followCmd, _match: localMatch, _build: build, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _vad: vadMake, _s2t: s2t, _wav: wav};
+  return {active, dict, follow, learn, _followCmd: followCmd, _match: localMatch, _build: build, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _vad: vadMake, _s2t: s2t, _wav: wav};
 })();
 VX.init();
 </script>
