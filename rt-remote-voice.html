@@ -89,7 +89,7 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
   <details id="vxset"><summary>⚙ 設定</summary>
     <div class="ns" id="vxr" style="font-size:16px;color:#3d2466;font-weight:700"></div>
     <div class="vxg" style="border-top:none;margin-top:4px">① AI 用哪一家（只有跟講模式會用）</div>
-    <div class="gAI"><div class="wk"><select id="vxllm"><option value="gpt">GPT（最快）</option><option value="claude">Claude</option></select></div></div>
+    <div class="gAI"><div class="wk"><select id="vxllm"><option value="gpt">GPT（最快）</option><option value="claude">Claude</option><option value="gemini">Gemini</option></select></div></div>
     <div class="ns" id="vxain"></div>
 
     <div class="vxg">② 聲紋｜免持時只聽我</div>
@@ -112,10 +112,14 @@ details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 
       <div class="gAI">
       <div class="wk vxG">GPT 模型<input type="text" id="vxgm" placeholder="gpt-5.4-mini" autocomplete="off"></div>
       <div class="wk vxG">OpenAI 金鑰<input type="password" id="vxok" autocomplete="off"></div>
+      <div class="wk vxM">Gemini 模型<input type="text" id="vxmm" autocomplete="off"></div>
+      <div class="wk vxM">Gemini 金鑰<input type="password" id="vxmk" autocomplete="off"></div>
       <div class="wk vxC">Claude 模型<select id="am"><option value="claude-opus-5-5">Opus 5.5（最準）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較快）</option><option value="claude-haiku-5-5">Haiku 5.5（最快）</option></select></div>
       <div class="wk vxC">Claude 金鑰<input type="password" id="ak" placeholder="sk-ant-…（只存在這支手機）" autocomplete="off"></div>
-      <div class="wk"><button id="vxgtest" class="sm" type="button">測試 AI</button><button id="akdel" class="sm vxC" type="button">清除 Claude 金鑰</button><button id="aktest" type="button" hidden></button><span id="vxgres" style="font-size:15px;color:#3d2466;font-weight:700"></span></div>
+      <div class="wk"><button id="vxgtest" class="sm" type="button">比速度（有金鑰的都測）</button><button id="akdel" class="sm vxC" type="button">清除 Claude 金鑰</button><button id="aktest" type="button" hidden></button></div>
       </div>
+      <div class="ns" id="vxgres" style="white-space:pre-wrap;font-size:15px;line-height:1.55;color:#3d2466;font-weight:700"></div>
+      <div class="ns">三家的金鑰要各貼一次：在 ① 選那一家，這裡就會出現它的金鑰欄。</div>
       <div class="ns" id="aks"></div>
       <div class="vxg">語音轉文字（把聲音變成文字）</div>
       <div class="wk">用哪一家<select id="vxp"><option value="groq">Groq</option><option value="openai">OpenAI</option></select></div>
@@ -925,7 +929,34 @@ window.VX = (() => {
   // ---------------------------------------------------------------- 理解指令也可以改用 GPT（沿用 OpenAI 那一把金鑰；上網查詢和預習仍用 Claude）
   const ctxS = () => "Protocols in screen order, numbered (第一份 = 1, 第二份 = 2, 第三份 = 3 ...; 下一份 / 上一份 = protoStep): " + PROTOS.map((x, i) => (i + 1) + ". " + x[0] + " (" + x[1] + ")").join("; ") + "\n" + ctxStatic();
   let noRE = false, claudeCmd = null;
-  const hasAI = () => useGpt() || !!LS.getItem("rtremote_ak");
+  const hasAI = () => useGpt() || useGem() || !!LS.getItem("rtremote_ak");
+  const useGem = () => $("#vxllm").value === "gemini" && !!keyOf("gemini");
+  const useJ = () => useGpt() || useGem(), jcall = (system, user, schema) => useGem() ? gem(system, user, schema) : gpt(system, user, schema);
+  const GEM = "https://generativelanguage.googleapis.com/v1beta/", GEM_DEF = "gemini-3.5-flash-lite";
+  const gemModel = () => $("#vxmm").value.trim() || LS.getItem("rtremote_gem_auto") || GEM_DEF;
+  let gemNoSchema = false;
+  async function gemPick(){                // 預設的模型名稱不存在時，向 Google 問這把金鑰能用哪些，挑最新的 flash-lite（沒有就 flash）
+    const r = await fetch(GEM + "models?pageSize=200", {headers: {"x-goog-api-key": keyOf("gemini")}}); if (!r.ok) return "";
+    const ms = (((await r.json()).models) || []).filter(m => (m.supportedGenerationMethods || []).indexOf("generateContent") >= 0).map(m => String(m.name || "").replace(/^models\//, ""));
+    const ver = n => { const m = /gemini-(\d+(?:\.\d+)?)/.exec(n); return m ? +m[1] : 0; };
+    for (const re of [/^gemini-[\d.]+-flash-lite$/, /^gemini-[\d.]+-flash$/]) { const c = ms.filter(n => re.test(n)).sort((a, b) => ver(b) - ver(a)); if (c.length) { LS.setItem("rtremote_gem_auto", c[0]); return c[0]; } }
+    return "";
+  }
+  async function gem(system, user, schema, tried){
+    const model = gemModel(), gc = {responseMimeType: "application/json"}; if (!gemNoSchema) gc.responseJsonSchema = schema;
+    const body = {systemInstruction: {parts: [{text: system + (gemNoSchema ? "\n\nReply with one JSON object that matches this JSON Schema exactly:\n" + JSON.stringify(schema) : "")}]}, contents: [{role: "user", parts: [{text: user}]}], generationConfig: gc};
+    const r = await fetch(GEM + "models/" + encodeURIComponent(model) + ":generateContent", {method: "POST", headers: {"content-type": "application/json", "x-goog-api-key": keyOf("gemini")}, body: JSON.stringify(body)});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const m = (j.error && j.error.message) || ("HTTP " + r.status);
+      if (r.status === 400 && !gemNoSchema && /schema/i.test(m)) { gemNoSchema = true; return gem(system, user, schema, tried); }
+      if (r.status === 404 && !tried && !$("#vxmm").value.trim()) { LS.removeItem("rtremote_gem_auto"); const pk = await gemPick().catch(() => ""); if (pk && pk !== model) { ui(); return gem(system, user, schema, true); } }
+      throw new Error("Gemini " + (/API key/i.test(m) || r.status === 401 || r.status === 403 ? "金鑰不對或沒有權限：" : r.status === 404 ? "沒有這個模型名稱 " + model + "：" : "") + m.slice(0, 100)); }
+    const c = j.candidates && j.candidates[0], t = c && c.content ? (c.content.parts || []).filter(x => !x.thought && x.text).map(x => x.text).join("") : "";
+    if (!t) throw new Error("Gemini 沒有回答" + (c && c.finishReason ? "（" + c.finishReason + "）" : ""));
+    const o = JSON.parse(t.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, "")); o.actions = (o.actions || []).filter(a => a && OPS.indexOf(a.op) >= 0); return o;
+  }
+  const cmdSys = () => SYS + "\n\nThe presenter may address you by name (" + wakeNames().join(", ") + "; speech recognition may spell it differently). A sentence addressed to you by name is always an instruction for the screen: carry it out with the closest matching ops instead of returning no actions.\n\n" + ctxS();
+  const cmdUser = words => ctxNow() + "\n\nPresenter said: " + words;
   const useGpt = () => $("#vxllm").value === "gpt" && !!keyOf("openai");
   async function gpt(system, user, schema){
     const body = {model: $("#vxgm").value.trim() || "gpt-5.4-mini", messages: [{role: "system", content: system}, {role: "user", content: user}],
@@ -1027,7 +1058,7 @@ src: required on every action, "command" for 1 and "follow" for 2.`;
   let fBuf = [], fBusy = false, fHist = [];
   async function followCmd(words, trust){
     const user = ctxNow() + (fHist.length ? "\n\nRecent speech (context only, already handled): " + fHist.join(" / ") : "") + "\n\nJust said: " + words;
-    if (useGpt()) { const o = await gpt(SYS + FSYS + "\n\n" + ctxS(), user, FSCHEMA);
+    if (useJ()) { const o = await jcall(SYS + FSYS + "\n\n" + ctxS(), user, FSCHEMA);
       o.actions = o.actions.filter(a => a.src === "command" || SAFE.indexOf(a.op) >= 0 || (trust && TOK.indexOf(a.op) >= 0) || (FOK.indexOf(a.op) >= 0 && !(a.op === "go" && a.id === live.id))); return o; }
     const j = await claude({max_tokens: 4000, output_config: {effort: "low", format: {type: "json_schema", schema: FSCHEMA}},
       system: [{type: "text", text: SYS + FSYS}, {type: "text", text: ctxS(), cache_control: {type: "ephemeral"}}],
@@ -1057,7 +1088,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     if (hintsOf(pr, rv)) return rv.length;
     const p = PROTOS.find(x => x[0] === pr);
     const umsg = "Protocol: " + (p ? p[2] + " / " + p[1] : pr) + "\nLines (id | revision label | text):\n" + rv.map(x => x[0] + " | " + x[1] + " | " + x[2]).join("\n");
-    if (useGpt()) { const h = {}; ((await gpt(HSYS, umsg, HSCHEMA)).hints || []).forEach(x => { if (x && x.id && Array.isArray(x.k)) h[x.id] = x.k.map(String).filter(k => k.trim()).slice(0, 12); });
+    if (useJ()) { const h = {}; ((await jcall(HSYS, umsg, HSCHEMA)).hints || []).forEach(x => { if (x && x.id && Array.isArray(x.k)) h[x.id] = x.k.map(String).filter(k => k.trim()).slice(0, 12); });
       LS.setItem("rtremote_hints|" + pr, JSON.stringify({sig: sigOf(rv), h})); idxKey = ""; return rv.length; }
     const j = await claude({max_tokens: 16000, output_config: {effort: "low", format: {type: "json_schema", schema: HSCHEMA}}, system: HSYS,
       messages: [{role: "user", content: "Protocol: " + (p ? p[2] + " / " + p[1] : pr) + "\nLines (id | revision label | text):\n" + rv.map(x => x[0] + " | " + x[1] + " | " + x[2]).join("\n")}]});
@@ -1092,7 +1123,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     rows.forEach(r => r.ks.forEach((w, k) => r.ks.set(k, w * Math.log(1 + rows.length / df.get(k)) * (/^\d+$/.test(k) && k.length < 3 ? 0.5 : 1))));
     idxKey = key; idx = {rows, hinted: !!h}; return idx;
   }
-  let lastTx = "", lastMove = 0, lastTo = "";
+  let lastTx = "", lastMove = 0, lastTo = "", wakeArm = 0;
   function localMatch(tx){                 // -> {id, label, score} 或 null（沒把握就交給 Claude）
     const ix = build(); if (!ix || !ix.hinted) return null;
     const text = norm(lastTx + " " + tx); lastTx = tx.slice(-60);
@@ -1125,6 +1156,12 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     const bare = tx.replace(/[\s，,。.、！!？?]/g, "");
     if (paused) { if (/繼續|resume/i.test(tx) && bare.length <= 12) { setPause(false); $("#vcs").textContent = "✓ 繼續"; } else $("#vcs").textContent = "⏸ 暫停中（聽到：" + tx + "）"; return; }
     if (/暫停|pause/i.test(tx) && bare.length <= 12) { setPause(true); $("#vcs").textContent = "✓ 暫停"; return; }
+    const wi = wakeAt(tx), armed = wakeArm && Date.now() - wakeArm < 6000; wakeArm = 0;
+    if (wi >= 0 || armed) {                 // 叫了名字（或上一句只叫了名字）= 一定是在下指令
+      const body = wi >= 0 ? tx.slice(wi) : tx; let rest = body; wakeNames().forEach(n => { rest = rest.split(new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i")).join(""); });
+      if (norm(rest).length < 2) { wakeArm = Date.now(); $("#vcs").textContent = "👂 在聽，請說指令…（聽到：" + tx.slice(-40) + "）"; if (navigator.vibrate) navigator.vibrate(20); return; }
+      if (fastPath(body, tx)) return;
+      cmdNow(body); return; }
     if (fastPath(tx, tx)) return;
     const m = localMatch(tx);
     if (m) { lastMove = Date.now(); lastTo = m.id; send({op: "go", id: m.id});
@@ -1163,8 +1200,9 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
     $("#vxtv").textContent = (+$("#vxt").value).toFixed(2);
     const NM = {groq: "Groq", openai: "OpenAI"}, ck = !!LS.getItem("rtremote_ak");
     const hear = !$("#vxuse").checked ? "手機內建" : k ? NM[pv] + (k2 ? "（備援 " + NM[other(pv)] + "）" : "") : k2 ? NM[other(pv)] + "（" + NM[pv] + " 沒金鑰）" : "⚠ 沒金鑰，先用手機內建";
-const gsel = $("#vxllm").value === "gpt", ok = keyOf("openai");
-    const und = $("#mode").value !== "follow" ? "固定指令（不用 AI）" : useGpt() ? ($("#vxdir").checked ? "GPT 直接聽聲音" : "GPT " + ($("#vxgm").value.trim() || "gpt-5.4-mini")) : ck ? (gsel ? "Claude " : "") + $("#am").selectedOptions[0].textContent.split("（")[0] + (gsel ? "（沒 OpenAI 金鑰）" : "") : "⚠ 沒有 AI 金鑰，只認固定指令";
+    const sel = $("#vxllm").value, gsel = sel === "gpt", ok = keyOf("openai"), mk = keyOf("gemini");
+    const und = $("#mode").value !== "follow" ? "固定指令（不用 AI）" : useGem() ? "Gemini " + gemModel() : useGpt() ? "GPT " + ($("#vxgm").value.trim() || "gpt-5.4-mini") : ck ? (sel !== "claude" ? "Claude " : "") + $("#am").selectedOptions[0].textContent.split("（")[0] + (sel === "gpt" ? "（沒 OpenAI 金鑰）" : sel === "gemini" ? "（沒 Gemini 金鑰）" : "") : "⚠ 沒有 AI 金鑰，只認固定指令";
+    $("#vxmk").value = ""; $("#vxmk").placeholder = mk ? "已存：…" + mk.slice(-4) + "（要換就貼新的）" : "Gemini 金鑰（只存在這支手機）"; $("#vxmm").placeholder = LS.getItem("rtremote_gem_auto") || GEM_DEF;
     $("#vxok").value = ""; $("#vxok").placeholder = ok ? "已存：…" + ok.slice(-4) + "（要換就貼新的）" : "sk-…（只存在這支手機）";
     $("#vxst").textContent = "聽：" + hear + "　懂：" + und + "　聲紋：" + (vp ? ($("#vxon").checked ? "✓ 只聽我" : "已關") : "還沒錄");
     const fol = $("#mode").value === "follow";
@@ -1172,7 +1210,7 @@ const gsel = $("#vxllm").value === "gpt", ok = keyOf("openai");
     $("#vxlearn").disabled = !fol; $("#vxlearn").classList.toggle("vxoff", !fol);
     $("#vxain").textContent = fol ? "" : "現在的模式只認固定指令，不用 AI，所以上面鎖住。要用 AI 請把模式改成「🎧 跟講」。";
     $("#vxvpn").textContent = $("#mode").value === "ptt" ? "「按住說話」是你自己按鍵，不檢查聲紋。" : "";
-    document.querySelectorAll("#vxset .vxG").forEach(e => { e.hidden = !gsel; }); document.querySelectorAll("#vxset .vxC").forEach(e => { e.hidden = gsel; });
+    document.querySelectorAll("#vxset .vxG").forEach(e => { e.hidden = sel !== "gpt"; }); document.querySelectorAll("#vxset .vxC").forEach(e => { e.hidden = sel !== "claude"; }); document.querySelectorAll("#vxset .vxM").forEach(e => { e.hidden = sel !== "gemini"; });
   }
   async function diag(){                   // 逐關檢查：電腦 → 麥克風 → 聲紋 → 轉文字 → AI，哪一關不行就寫出來
     const btn = $("#vxdiag"), out = $("#vxdres"), rows = [], add = t => { rows.push(t); out.textContent = rows.join("\n"); }, W = ms => new Promise(r => setTimeout(r, ms));
@@ -1214,7 +1252,7 @@ const gsel = $("#vxllm").value === "gpt", ok = keyOf("openai");
         if (!bad && !tx) { add("✗ 轉文字：沒有聽出內容 → 靠近手機再講一次"); bad++; } }
       if (mode !== "follow") add("－ AI：這個模式不用 AI");
       else if (!hasAI()) { add("✗ AI：沒有可用的金鑰 → 在「進階」貼金鑰"); bad++; }
-      else { const who = useGpt() ? "GPT " + ($("#vxgm").value.trim() || "gpt-5.4-mini") : "Claude", t0 = Date.now();
+      else { const who = useGem() ? "Gemini " + gemModel() : useGpt() ? "GPT " + ($("#vxgm").value.trim() || "gpt-5.4-mini") : "Claude", t0 = Date.now();
         try { const o = await followCmd(tx || "把這一條的依據打開", true), acts = o.actions.map(a => a.op + (a.d ? " " + a.d : "")).join("、");
           if (acts) add("✓ AI（" + who + " " + ((Date.now() - t0) / 1000).toFixed(1) + " 秒）：判斷要做「" + acts + "」（檢查時不會真的執行）");
           else { add("✗ AI（" + who + "）有回應，但判斷這句話不用動作" + (o.reply ? "：" + String(o.reply).slice(0, 50) : "")); bad++; } }
@@ -1241,22 +1279,33 @@ const gsel = $("#vxllm").value === "gpt", ok = keyOf("openai");
     $("#vxlearn").onclick = () => learn(true);
     if (!aiReady.__vx) { aiReady = function(){ return $("#mode").value === "follow" && hasAI(); }; aiReady.__vx = 1;
       const am0 = applyMode; applyMode = function(){ am0(); ui(); };
-      const ask0 = ask; ask = function(q){ return useGpt() ? gptAsk(q) : ask0(q); }; }
-    $("#askgo").onclick = () => { const q = $("#askin").value.trim(); if (!q) return; if (!useGpt() && !LS.getItem("rtremote_ak")) { $("#aska").textContent = "要先在「⚙ 設定」貼金鑰"; return; } $("#askin").value = ""; ask(q); };
+      const ask0 = ask; ask = function(q){ return (useGpt() || (!LS.getItem("rtremote_ak") && keyOf("openai"))) ? gptAsk(q) : ask0(q); }; }
+    $("#askgo").onclick = () => { const q = $("#askin").value.trim(); if (!q) return; if (!keyOf("openai") && !LS.getItem("rtremote_ak")) { $("#aska").textContent = "要先在「⚙ 設定」貼金鑰"; return; } $("#askin").value = ""; ask(q); };
     $("#vxok").onchange = () => { const v = $("#vxok").value.trim(); if (v) { LS.setItem("rtremote_sk_openai", v); say("OpenAI 金鑰已存在這支手機。按「測試」試試看。"); } ui(); };
     if (!LS.getItem("rtremote_am")) { LS.setItem("rtremote_am", "claude-haiku-5-5"); $("#am").value = "claude-haiku-5-5"; }      // 這一頁預設用最快的 Haiku
     $("#vxdir").checked = false; $("#vxdir").onchange = () => { LS.setItem("rtremote_dir", $("#vxdir").checked ? "1" : "0"); dirOff = false; dirFail = 0; ui(); };
     $("#vxam").value = LS.getItem("rtremote_audm_own") || ""; $("#vxam").onchange = () => { const v = $("#vxam").value.trim(); if (v) LS.setItem("rtremote_audm_own", v); else LS.removeItem("rtremote_audm_own"); dirOff = false; dirFail = 0; };
     $("#vxllm").value = LS.getItem("rtremote_llm") || "gpt"; $("#vxllm").onchange = () => { LS.setItem("rtremote_llm", $("#vxllm").value); noRE = false; ui(); };
+    $("#vxmm").value = LS.getItem("rtremote_mm") || ""; $("#vxmm").onchange = () => { const v = $("#vxmm").value.trim(); if (v) LS.setItem("rtremote_mm", v); else LS.removeItem("rtremote_mm"); gemNoSchema = false; ui(); };
+    $("#vxmk").onchange = () => { const v = $("#vxmk").value.trim(); if (v) { LS.setItem("rtremote_sk_gemini", v); LS.removeItem("rtremote_gem_auto"); sayG("Gemini 金鑰已存在這支手機。按「比速度」試試看。"); } ui(); };
     $("#vxgm").value = LS.getItem("rtremote_gm") || ""; $("#vxgm").onchange = () => { const v = $("#vxgm").value.trim(); if (v) LS.setItem("rtremote_gm", v); else LS.removeItem("rtremote_gm"); noRE = false; ui(); };
     if (!aiKeyUi.__vx) { const ak0 = aiKeyUi; aiKeyUi = function(){ ak0(); ui(); }; aiKeyUi.__vx = 1; }
-    if (!claudeCmd) { const pc = parseCmd; claudeCmd = pc; parseCmd = async words => useGpt() ? gpt(SYS + "\n\n" + ctxS(), ctxNow() + "\n\nPresenter said: " + words, SCHEMA) : pc(words); }
-    $("#vxgtest").onclick = async () => { const who = useGpt() ? "GPT（" + ($("#vxgm").value.trim() || "gpt-5.4-mini") + "）" : "Claude（" + $("#am").selectedOptions[0].textContent.split("（")[0] + "）";
-      if ($("#vxllm").value === "gpt" && !keyOf("openai")) { sayG("要先貼 OpenAI 金鑰"); return; }
-      sayG("測試 " + who + "…");
-      try { const t0 = Date.now(), o = await parseCmd("跳到下一項，然後把依據打開給大家看");
-        sayG("✓ " + who + " " + ((Date.now() - t0) / 1000).toFixed(1) + " 秒 → " + (o.actions.map(a => a.op + (a.d ? " " + a.d : "")).join("、") || "（沒有動作）")); }
-      catch(e){ sayG("⚠ " + e.message); } };
+    if (!claudeCmd) { const pc = parseCmd; claudeCmd = pc; parseCmd = async words => useJ() ? jcall(cmdSys(), cmdUser(words), SCHEMA) : pc(words); }
+    $("#vxgtest").onclick = async () => { const W = "跳到下一項，然後把依據打開給大家看", rows = [], res = [], btn = $("#vxgtest");
+      const good = o => !!o && o.actions.some(a => a.op === "item") && o.actions.some(a => a.op === "ref");
+      const cands = [["GPT " + ($("#vxgm").value.trim() || "gpt-5.4-mini"), keyOf("openai"), () => gpt(cmdSys(), cmdUser(W), SCHEMA)],
+        ["Claude " + $("#am").selectedOptions[0].textContent.split("（")[0], LS.getItem("rtremote_ak"), () => claudeCmd(W)],
+        ["Gemini " + gemModel(), keyOf("gemini"), () => gem(cmdSys(), cmdUser(W), SCHEMA)]];
+      if (!cands.some(c => c[1])) { sayG("要先貼金鑰"); return; }
+      if (btn.disabled) return; btn.disabled = true;
+      try { for (const c of cands) { if (!c[1]) { rows.push("－ " + c[0].split(" ")[0] + "：還沒貼金鑰"); continue; }
+          sayG(rows.concat("測 " + c[0] + "…").join("\n")); let sum = 0, n = 0, o = null, err = "";
+          for (let i = 0; i < 3; i++) { try { const t0 = performance.now(); o = await c[2](); if (i) { sum += performance.now() - t0; n++; } } catch(e){ err = e.message; break; } }
+          if (err || !n) rows.push("⚠ " + c[0].split(" ")[0] + "：" + (err || "沒有結果").slice(0, 80));
+          else { const nm = c[2] === cands[2][2] ? "Gemini " + gemModel() : c[0]; rows.push((good(o) ? "✓ " : "✗ 答錯 ") + nm + "：" + (sum / n / 1000).toFixed(2) + " 秒"); if (good(o)) res.push([nm, sum / n]); } }
+        res.sort((x, y) => x[1] - y[1]);
+        rows.push(res.length ? "🏆 最快：" + res[0][0] + "。要用它就在 ① 選。" : "沒有一家答對，設定沒有更動。"); sayG(rows.join("\n")); }
+      finally { btn.disabled = false; } };
     if (!loadProto.__vx) { const lp = loadProto; loadProto = async function(pr){ await lp(pr); hintUi(); if (listening && $("#mode").value === "follow" && revised().length && !hintsOf(curProto, revised())) learn(false); }; loadProto.__vx = 1; }
     { const log = [], box = $("#vxlog"), SKIP = /^(聆聽中|載入聲紋模型|✓ 聲紋模型已載入|🤔 判斷中|測 |🔴)/;
       const add = (k, el) => new MutationObserver(() => { const t = el.textContent.trim(); if (!t || SKIP.test(t) || (log.length && log[log.length - 1].t === t)) return;
