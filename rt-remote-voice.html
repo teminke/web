@@ -914,7 +914,7 @@ window.VX = (() => {
   }
   async function cmdNow(tx){                // 聽起來像指令的句子不排隊，馬上問 Claude
     const t0 = Date.now(); $("#vcs").textContent = "🤔 判斷中…（聽到：" + tx.slice(-40) + "）";
-    try { const o = await followCmd(tx, true); if (lastMove > t0) o.actions = o.actions.filter(a => a.src === "command" || TOK.indexOf(a.op) >= 0);
+    try { const o = await parseCmd(tx); o.actions.forEach(a => { a.src = "command"; });
       if (!o.actions.length) { $("#vcs").textContent = "💬 AI 沒有執行動作" + (o.reply ? "：" + String(o.reply).slice(0, 40) : "") + "（聽到：" + tx.slice(-40) + "）"; return; }
       const done = await doActs(o.actions);
       $("#vcs").textContent = "✓ " + (done.join("、") || o.reply) + "（" + ((Date.now() - t0) / 1000).toFixed(1) + " 秒；聽到：" + tx.slice(-40) + "）"; if (navigator.vibrate) navigator.vibrate(40); }
