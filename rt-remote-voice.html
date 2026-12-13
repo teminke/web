@@ -898,7 +898,9 @@ window.VX = (() => {
   }
 
   // ---------------------------------------------------------------- 「記一下……」直接寫進備忘，不經過 Claude（一字不改）
-  const NOTE_RE = /^(.{0,10}?)(記一下|記錄一下|記下來|記起來|寫下來|寫一下|幫我記|備忘|note that|take a note)[\s，,：:。.、]*(.*)$/i;
+  const NOTE_RE = /^(.{0,16}?)(記一下|記錄一下|記下來|記起來|寫下來|寫一下|寫上去|寫進去|幫我記|備忘|note that|take a note)[\s，,：:。.、]*(.*)$/i;
+  const NOTE_HEAD = /^.{0,18}?(?:備忘錄?|筆記)(?:裡面|裡頭|裡|上面|上)?(?:幫我)?(?:寫上去|寫進去|寫下來|寫上|寫下|寫入|寫|記上去|記下來|記錄|記|加上去|加進去|加上|加|打上去|打上)?(?:說|一下)?[\s:：,，。.、]*|^.{0,14}?(?:記一下|記錄一下|記下來|記起來|寫下來|寫一下|寫上去|寫進去|幫我記)[\s:：,，。.、]*|^(?:幫我)?(?:寫上去|寫進去|寫下來|寫上|寫下|寫入|記上去|記下來|打上去|打上)(?:說|一下)?[\s:：,，。.、]*|^[錄裡面頭上]{1,4}(?:寫上去|寫進去|寫下來|寫上|寫|記上去|記下來|記|加上|加)?[\s:：,，。.、]+/i;
+  const noteClean = t => { let c = String(t || ""), n = 0; while (n++ < 3 && NOTE_HEAD.test(c)) c = c.replace(NOTE_HEAD, ""); return c.replace(/^[\s，,。.、：:]+/, "").trim(); };   // 只留要記的內容，拿掉「在備忘錄寫上去」這類交代的話
   let noteMode = false, noteOpen = false, noteArm = 0;
   function noteAdd(t, heard){ const r = run({act: {op: "note"}, text: t, say: ""});
     $("#vcs").textContent = (/^⚠/.test(r || "") ? r : "⚡📝 " + (r || "")) + (noteOpen ? "（還在聽後半句…）" : ""); if (navigator.vibrate) navigator.vibrate(40); }
@@ -909,7 +911,7 @@ window.VX = (() => {
     if (noteArm && Date.now() - noteArm < 8000) { noteArm = 0; noteAdd(tx, tx); return true; }      // 上一句只說了「記一下」
     noteArm = 0;
     const m = NOTE_RE.exec(tx); if (!m || /刪除|delete/i.test(tx)) return false;
-    const body = m[3].replace(/^[\s，,。]+|[\s，,。]+$/g, "");
+    const body = noteClean(m[3]).replace(/[\s，,。]+$/g, "");
     if ($("#note").disabled) { $("#vcs").textContent = "⚠ 還沒選行，備忘沒地方放（聽到：" + tx + "）"; return true; }
     if (body.length < 2) { if (meta.byLen) { noteOpen = true; noteMode = true; } else noteArm = Date.now(); $("#vcs").textContent = "📝 請說要記的內容…"; return true; }
     noteOpen = !!meta.byLen; if (meta.byLen) noteMode = true; noteAdd(body, tx); return true;
@@ -935,7 +937,7 @@ window.VX = (() => {
     const t0 = Date.now(); $("#vcs").textContent = "🤔 判斷中…（聽到：" + tx.slice(-40) + "）";
     try { const o = await parseCmd(tx); o.actions.forEach(a => { a.src = "command"; });
       if (!o.actions.length) { $("#vcs").textContent = "💬 AI 沒有執行動作" + (o.reply ? "：" + String(o.reply).slice(0, 40) : "") + "（聽到：" + tx.slice(-40) + "）"; return; }
-      const done = await doActs(o.actions);
+      o.actions.forEach(a => { if (a.op === "note") a.text = noteClean(a.text) || a.text; }); const done = await doActs(o.actions);
       $("#vcs").textContent = "✓ " + (done.join("、") || o.reply) + "（" + ((Date.now() - t0) / 1000).toFixed(1) + " 秒；聽到：" + tx.slice(-40) + "）"; if (navigator.vibrate) navigator.vibrate(40); }
     catch(e){ $("#vcs").textContent = "⚠ AI 出錯：" + e.message; }
     fHist.push(tx.slice(-160)); if (fHist.length > 4) fHist.shift();
@@ -970,7 +972,7 @@ window.VX = (() => {
     if (!t) throw new Error("Gemini 沒有回答" + (c && c.finishReason ? "（" + c.finishReason + "）" : ""));
     const o = JSON.parse(t.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, "")); o.actions = (o.actions || []).filter(a => a && OPS.indexOf(a.op) >= 0); return o;
   }
-  const cmdSys = () => SYS + "\n\nThe presenter may address you by name (" + wakeNames().join(", ") + "; speech recognition may spell it differently). A sentence addressed to you by name is always an instruction for the screen: carry it out with the closest matching ops instead of returning no actions.\n\n" + ctxS();
+  const cmdSys = () => SYS + "\n\nThe presenter may address you by name (" + wakeNames().join(", ") + "; speech recognition may spell it differently). A sentence addressed to you by name is always an instruction for the screen: carry it out with the closest matching ops instead of returning no actions. For note, text holds only the content to record, without the words that ask for it (the name, 記一下, 在備忘錄寫上去, 幫我記).\n\n" + ctxS();
   const cmdUser = words => ctxNow() + "\n\nPresenter said: " + words;
   const useGpt = () => $("#vxllm").value === "gpt" && !!keyOf("openai");
   async function gpt(system, user, schema){
@@ -1045,7 +1047,7 @@ INPUT FORMAT: this time the presenter's words arrive as AUDIO, not text. Listen 
     const heard = o.heard || "";
     if (paused) { if (o.actions.some(a => a.op === "resume")) { setPause(false); $("#vcs").textContent = "✓ 繼續"; } else $("#vcs").textContent = "⏸ 暫停中（聽到：" + heard + "）"; return; }
     if (!o.actions.length) { $("#vcs").textContent = "💬 沒有執行動作（聽到：" + heard + "）"; return; }
-    const done = await doActs(o.actions);
+    o.actions.forEach(a => { if (a.op === "note") a.text = noteClean(a.text) || a.text; }); const done = await doActs(o.actions);
     $("#vcs").textContent = "✓ " + (done.join("、") || "（沒有動作）") + "（聽到：" + heard + "，" + (ms / 1000).toFixed(1) + " 秒）"; if (navigator.vibrate) navigator.vibrate(40);
   }
 
@@ -1160,7 +1162,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
       try { const o = await followCmd(now);
         if (lastMove > t0) o.actions = o.actions.filter(a => a.src === "command" || SAFE.indexOf(a.op) >= 0);      // 等 Claude 的時候手機已經先跟上了：不讓舊的判斷把畫面拉回去
         if (!o.actions.length) $("#vcs").textContent = "🎧 AI 判斷不用動" + (o.reply ? "：" + String(o.reply).slice(0, 40) : "") + "（聽到：" + now.slice(-40) + "）";
-        else { const cmd = o.actions.some(a => a.src === "command"), done = await doActs(o.actions);
+        else { o.actions.forEach(a => { if (a.op === "note") a.text = noteClean(a.text) || a.text; }); const cmd = o.actions.some(a => a.src === "command"), done = await doActs(o.actions);
           $("#vcs").textContent = (cmd ? "✓ " : "🎧 ") + (done.join("、") || o.reply) + "（" + ((Date.now() - t0) / 1000).toFixed(1) + " 秒；聽到：" + now.slice(-40) + "）";
           if (cmd && navigator.vibrate) navigator.vibrate(40); } }
       catch(e){ $("#vcs").textContent = "⚠ AI 出錯：" + e.message; }
@@ -1321,6 +1323,7 @@ Prefer terms that tell this line apart from the other lines; skip words that fit
         res.sort((x, y) => x[1] - y[1]);
         rows.push(res.length ? "🏆 最快：" + res[0][0] + "。要用它就在 ① 選。" : "沒有一家答對，設定沒有更動。"); sayG(rows.join("\n")); }
       finally { btn.disabled = false; } };
+    if (!saveNote.__vx) { const sn0 = saveNote; saveNote = function(ta, ns){ if (ta && ta.id === "note" && ta.value.trim()) openedNote = ""; return sn0(ta, ns); }; saveNote.__vx = 1; }
     if (!loadProto.__vx) { const lp = loadProto; loadProto = async function(pr){ await lp(pr); hintUi(); if (listening && $("#mode").value === "follow" && revised().length && !hintsOf(curProto, revised())) learn(false); }; loadProto.__vx = 1; }
     { const log = [], box = $("#vxlog"), SKIP = /^(聆聽中|載入聲紋模型|✓ 聲紋模型已載入|🤔 判斷中|測 |🔴)/;
       const add = (k, el) => new MutationObserver(() => { const t = el.textContent.trim(); if (!t || SKIP.test(t) || (log.length && log[log.length - 1].t === t)) return;
