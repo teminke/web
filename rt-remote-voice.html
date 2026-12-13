@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>報告遙控（聲紋版）｜2026 放療指引修訂</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none !important}
+body{margin:0;background:#f6f1e4;color:#2a1d40;font:17px/1.45 -apple-system,"PingFang TC","Microsoft JhengHei","Segoe UI",sans-serif;padding-bottom:40px}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#5b3a8c;color:#fff}
+header b{font-size:19px} #st{font-size:14px;opacity:.9;flex:1} header button{background:none;border:1px solid #fff;color:#fff;border-radius:8px;padding:3px 10px;font-size:14px}
+.wrap{padding:10px 12px}
+.card{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:10px 12px;margin:10px 0}
+#protos{display:flex;gap:6px;overflow-x:auto;padding:4px 0 6px;scrollbar-width:none}
+#protos button{flex:0 0 auto;border:2px solid #b9a5d6;background:#fff;color:#3d2466;border-radius:9px;padding:6px 10px;font-size:16px;font-weight:700}
+#protos button.on{background:#5b3a8c;border-color:#5b3a8c;color:#fff}
+#now .pt{font-weight:800;color:#5b3a8c} #now .lb{font:800 22px "Segoe UI",sans-serif;color:#b0402a;margin:2px 0} #now .sec{font-size:16px;color:#333}
+#now .pop{display:inline-block;margin-left:6px;font-size:13px;background:#ece4f7;border-radius:8px;padding:0 6px;color:#5b3a8c}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.grid button,.big{font-size:19px;font-weight:700;padding:14px 6px;border:2px solid #5b3a8c;border-radius:12px;background:#fff;color:#5b3a8c}
+.grid button:active,.big:active{background:#ece4f7}
+.big{width:100%;margin:6px 0} .big.on{background:#c62828;border-color:#c62828;color:#fff}
+#vcs{font-size:15px;color:#555;min-height:22px}
+.h{display:flex;align-items:center;gap:8px;font-weight:800;color:#8a4b00}
+.h button,.h select{margin-left:auto;font-size:16px;font-weight:700;border:2px solid #8a4b00;background:#fff;color:#8a4b00;border-radius:9px;padding:4px 10px}
+.h select{margin-left:0}
+.h button.on{background:#c62828;border-color:#c62828;color:#fff}
+textarea{width:100%;min-height:110px;font:19px/1.5 -apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;padding:8px;border:2px solid #e8a33d;border-radius:10px;background:#fff7ea;margin-top:6px}
+textarea:disabled{background:#eee;border-color:#ccc}
+.ns{font-size:14px;color:#7a6a55}
+details{background:#fff;border:2px solid #d9cff0;border-radius:12px;padding:8px 12px;margin:10px 0} summary{font-weight:800;color:#5b3a8c}
+#lines button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eee;background:none;padding:8px 2px;font-size:15px;color:#222}
+#lines button b{color:#b0402a;margin-right:6px} #lines button.cur{background:#fff3c4}
+#login input{display:block;width:100%;font-size:19px;padding:10px;margin:8px 0;border:2px solid #b9a5d6;border-radius:10px}
+#login button{width:100%;font-size:19px;font-weight:700;padding:12px;border:0;border-radius:12px;background:#5b3a8c;color:#fff}
+#lerr{color:#c62828;margin-top:8px}
+.help li{margin:3px 0} .help code{background:#ece4f7;border-radius:5px;padding:0 4px}
+.padrow{display:flex;gap:8px;margin-top:6px}
+#pad{flex:1;height:230px;background:#fff;border:3px dashed #9b84c4;border-radius:14px;touch-action:none;display:flex;align-items:center;justify-content:center;
+  text-align:center;color:#9b84c4;font-size:15px;padding:10px;user-select:none;-webkit-user-select:none}
+#pad.act{border-color:#e03c28;background:#fff6f4}
+#sbar{width:64px;height:230px;background:linear-gradient(#ece4f7,#fff,#ece4f7);border:3px solid #9b84c4;border-radius:14px;touch-action:none;display:flex;
+  align-items:center;justify-content:center;writing-mode:vertical-rl;color:#5b3a8c;font-weight:700;user-select:none;-webkit-user-select:none}
+.h .del{margin-left:6px;border-color:#9b9b9b;color:#666}
+.h .del.arm{background:#c62828;border-color:#c62828;color:#fff}
+.undo{color:#5b3a8c;text-decoration:underline;margin-left:8px;cursor:pointer}
+.wk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;font-size:16px}
+.wk input[type=text]{flex:1;min-width:120px;font-size:17px;padding:5px 8px;border:2px solid #b9a5d6;border-radius:8px}
+.wk label{display:flex;align-items:center;gap:4px}
+#pz{font-size:16px;font-weight:700;border:2px solid #8a4b00;background:#fff;color:#8a4b00;border-radius:9px;padding:6px 12px}
+#pz.on{background:#8a4b00;color:#fff}
+.wk select,#mode{font-size:17px;padding:5px 8px;border:2px solid #b9a5d6;border-radius:8px;background:#fff;color:#3d2466;font-weight:700}
+.wk input[type=password]{flex:1;min-width:120px;font-size:17px;padding:5px 8px;border:2px solid #b9a5d6;border-radius:8px}
+.sm{font-size:16px;font-weight:700;border:2px solid #5b3a8c;background:#fff;color:#5b3a8c;border-radius:9px;padding:6px 12px}
+#ptt{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:26px 6px;font-size:21px}
+#ptt.on{background:#c62828;border-color:#c62828;color:#fff}
+#aska{white-space:pre-wrap;font-size:17px;margin-top:6px} #asks a{color:#5b3a8c;word-break:break-all}
+</style></head><body>
+<header><b>📱 報告遙控・聲紋版</b><span id="st"></span><button id="out" hidden>登出</button></header>
+<div class="wrap">
+<section id="login" class="card" hidden>
+  <p>用電腦報告頁 ☁ 登入的同一個帳號登入（第一次就好，之後會記住）。</p>
+  <form id="lf"><input id="em" type="email" placeholder="Email" autocomplete="username"><input id="pw" type="password" placeholder="密碼" autocomplete="current-password"><button>登入</button></form>
+  <div id="lerr"></div>
+</section>
+<main id="app" hidden>
+  <div id="protos"></div>
+  <div id="now" class="card"><div class="pt"></div><div class="lb"></div><div class="sec"></div></div>
+  <div class="grid">
+    <button data-c="line" data-d="-1">⬆ 上一行</button><button data-c="line" data-d="1">⬇ 下一行</button>
+    <button data-c="item" data-d="-1">◀ 上一項修訂</button><button data-c="item" data-d="1">下一項修訂 ▶</button>
+    <button data-c="ref">📖 NCCN 依據</button><button data-c="close">✕ 關閉</button>
+    <button data-c="img">⤢ 整頁大圖</button><button data-c="note">📝 螢幕開備忘</button>
+    <button data-c="scroll" data-d="-1">⇞ 往上捲</button><button data-c="scroll" data-d="1">⇟ 往下捲</button>
+    <button data-c="zoom" data-d="-1">A− 字小</button><button data-c="zoom" data-d="1">A＋ 字大</button>
+  </div>
+  <div class="card"><div class="h">🖱 觸控板（螢幕上會出現紅點）</div>
+    <div class="padrow"><div id="pad">手指滑動＝移動紅點<br>點一下＝點那個位置</div><div id="sbar">⇕ 上下拉＝捲動</div></div></div>
+  <div class="card">
+    <div class="h">🎙 語音指令<select id="vl"><option value="zh-TW">中文</option><option value="en-US">English</option></select></div>
+    <div class="wk">模式<select id="mode"><option value="ptt">按住說話（現場用）</option><option value="wake">免持＋叫名字</option><option value="all">免持＋不用叫名字</option></select></div>
+    <div class="wk" id="wkrow">名字<input type="text" id="wk" placeholder="例如：Brian,布萊恩"></div>
+    <button id="ptt" class="big" type="button">🎙 按住說話，說完放開</button>
+    <button id="vc" class="big" type="button">🎙 開始聽指令</button>
+    <div class="wk"><button id="pz" type="button">⏸ 暫停（同事發言時）</button><span id="vcs"></span></div>
+    <div class="ns" id="aist"></div>
+  </div>
+  <div class="card" id="vxcard">
+    <div class="h">🔒 聲紋版（自己收音、沒有嗶聲、免持時只聽我）</div>
+    <div class="ns" id="vxst"></div>
+    <div class="ns" id="vxs" style="font-size:16px;color:#3d2466;font-weight:700;min-height:1.4em"></div>
+    <div style="height:6px;background:#ece4f7;border-radius:3px;overflow:hidden;margin:4px 0"><div id="vxl" style="height:6px;width:0;background:#5b3a8c"></div></div>
+    <details id="vxset"><summary>⚙ 聲紋版設定</summary>
+      <div class="wk"><label><input type="checkbox" id="vxuse" checked> 用聲紋版收音（關掉＝跟原本那一頁一樣）</label></div>
+      <div class="wk">語音轉文字<select id="vxp"><option value="groq">Groq（最快，預設）</option><option value="openai">OpenAI</option></select></div>
+      <div class="wk">金鑰<input type="password" id="vxk" autocomplete="off"></div>
+      <div class="wk">模型<input type="text" id="vxm" autocomplete="off"></div>
+      <div class="wk"><button id="vxtest" class="sm" type="button">測試轉文字</button><button id="vxkdel" class="sm" type="button">清除金鑰</button></div>
+      <div class="wk"><label><input type="checkbox" id="vxon" checked> 免持時只聽我的聲音（聲紋）</label></div>
+      <div class="wk"><button id="vxload" class="sm" type="button">⬇ 下載聲紋模型</button></div>
+      <div class="ns">錄的時候照平常報告的音量，唸：「Brian，下一行。Brian，打開依據。Brian，記一下，這一條大家同意。Brian，跳到直腸癌 A2。」</div>
+      <button id="vxe" class="big" type="button">🎙 錄我的聲音</button>
+      <div class="wk">門檻 <input type="range" id="vxt" min="0.15" max="0.75" step="0.01" style="flex:1"> <b id="vxtv"></b></div>
+      <div class="ns">每句話會顯示相似度分數。自己講的常被擋＝門檻往左調低；別人講的會過＝往右調高。</div>
+      <div class="wk"><button id="vxdel" class="sm" type="button">刪除聲紋</button></div>
+      <div class="ns">聲紋比對在這支手機上做，別人的聲音不會送出去；通過的那一句才送去轉文字。聲紋和金鑰只存在這支手機。</div>
+    </details>
+  </div>
+  <div class="card">
+    <div class="h">🔎 Claude 查詢（答案也會出現在螢幕右下角）<button id="askx" type="button">✕ 螢幕收起</button></div>
+    <div class="wk"><input type="text" id="askin" placeholder="打字問，或用語音說「Brian，查一下……」"><button id="askgo" class="sm" type="button">查</button></div>
+    <div id="askq" class="ns"></div><div id="aska"></div><div id="asks" class="ns"></div>
+  </div>
+  <details id="aiset"><summary>🤖 Claude 設定（自然語言＋上網查詢）</summary>
+    <div class="wk"><label><input type="checkbox" id="aion" checked> 用 Claude 理解我說的話（關掉＝只認固定關鍵字）</label></div>
+    <div class="wk">API 金鑰<input type="password" id="ak" placeholder="sk-ant-…（只存在這支手機）" autocomplete="off"></div>
+    <div class="wk">模型<select id="am"><option value="claude-opus-5-5">Opus 5.5（最準，預設）</option><option value="claude-sonnet-5-5">Sonnet 5.5（較快）</option><option value="claude-haiku-5-5">Haiku 5.5（最快、最便宜）</option></select></div>
+    <div class="wk"><button id="aktest" class="sm" type="button">測試</button><button id="akdel" class="sm" type="button">清除金鑰</button></div>
+    <div class="ns" id="aks"></div>
+  </details>
+  <div class="card">
+    <div class="h">📝 這一行的備忘<button id="dict">🎤 口述</button><button class="del" data-t="note" type="button">🗑</button></div>
+    <textarea id="note" placeholder="同事的意見打在這裡，電腦畫面那一行會同步出現。也可以按 🎤 口述，或用手機鍵盤的麥克風。"></textarea>
+    <div class="ns" id="ns"></div>
+  </div>
+  <details id="lst"><summary>📋 這一份的每一行（點一下，螢幕跳過去）</summary><div id="lines"></div></details>
+  <details><summary>🗒 這一份的「其他」備忘</summary><div class="h"><button class="del" data-t="gen" type="button">🗑 刪除</button></div><textarea id="gen" placeholder="整份的意見、或還不知道放哪一行的"></textarea><div class="ns" id="gs"></div></details>
+  <details class="help"><summary>❓ 語音指令怎麼說</summary><ul>
+    <li><b>三種模式</b>：「按住說話」按著才收音，放開送出，不用叫名字；「免持＋叫名字」一直聽，只處理叫了名字的那句，例如 <code>Brian，往後翻一點然後打開依據</code>；「免持＋不用叫名字」每句都判斷，適合自己練習。</li>
+    <li><b>有設 Claude 金鑰時</b>，用自然的話講就好：<code>跳到乳癌 B5</code>、<code>把剛剛那條的依據打開</code>、<code>往下三行</code>、<code>記一下，同事說劑量要再確認</code>、<code>查一下 NCCN 子宮頸癌 brachy 的劑量建議</code>。</li>
+    <li><b>沒設金鑰、或 Claude 連不上時</b>，改用下面這些固定說法。</li>
+    <li>辨識常把名字聽成同音字：名字欄可以填好幾個，用逗號隔開（例：<code>Brian,布萊恩</code>）。下面會顯示它聽到什麼，照著補。</li>
+    <li><code>下一行</code> <code>上一行</code>（next line / previous line）</li>
+    <li><code>下</code> <code>上</code> <code>往下</code> <code>往上</code>：捲動（只有叫名字模式才收單字「上／下」）</li>
+    <li><code>點一下</code>（click）：點紅點的位置</li>
+    <li><code>暫停</code> <code>繼續</code>（pause / resume）；<code>刪除備忘</code>（delete note，可復原）</li>
+    <li><code>下一項</code> <code>上一項</code>：下一個／上一個修訂（next / previous）</li>
+    <li><code>A2-1</code>、<code>B3</code>：跳到那一個修訂</li>
+    <li><code>子宮頸</code> <code>直腸</code> <code>食道</code> <code>胃</code> <code>攝護腺</code> <code>非小細胞</code> <code>小細胞</code> <code>頭頸</code> <code>鼻咽</code> <code>乳癌</code>：換一份；<code>下一份</code> <code>上一份</code></li>
+    <li><code>依據</code>（reference）開 NCCN；<code>關閉</code>（close）；<code>大圖</code>（full page）</li>
+    <li><code>放大</code> <code>縮小</code>；<code>回到最上面</code></li>
+    <li><code>備忘 ……</code>（note ……）：後面講的話記到這一行的備忘</li>
+  </ul></details>
+</main>
+</div>
+<script>
+const K = "AIzaSyDj-Tpuz63SLUkDZk7ZSWeAy7Y2duVOVvk", DB = "https://rt-memo-2026-default-rtdb.asia-southeast1.firebasedatabase.app", PROTOS = [["cervical", "子宮頸癌", "Cervical"], ["rectal", "直腸癌", "Rectal"], ["esophagus", "食道癌", "Esophagus"], ["gastric", "胃癌", "Gastric"], ["prostate", "攝護腺癌", "Prostate"], ["nsclc", "非小細胞肺癌", "NSCLC"], ["sclc", "小細胞肺癌", "SCLC"], ["hn", "頭頸癌", "Head & Neck"], ["npc", "鼻咽癌", "NPC"], ["breast", "乳癌", "Breast"]];
+const $ = s => document.querySelector(s);
+const LS = localStorage;
+let tok = null, exp = 0, rt = LS.getItem("rtremote_rt");
+let live = {}, lines = [], labels = new Set(), curProto = "", noteKey = "", noteDirty = false, openedNote = "", esL = null;
+function st(t){ $("#st").textContent = t; }
+// ---- auth
+function keep(id, r, sec){ tok = id; exp = Date.now() + (+sec || 3600) * 1000; rt = r; LS.setItem("rtremote_rt", r); }
+async function token(){
+  if (tok && Date.now() < exp - 120000) return tok;
+  const r = await fetch("https://securetoken.googleapis.com/v1/token?key=" + K, {method: "POST",
+    headers: {"Content-Type": "application/x-www-form-urlencoded"}, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(rt)});
+  const j = await r.json();
+  if (j.error) { rt = null; LS.removeItem("rtremote_rt"); throw new Error(j.error.message); }
+  keep(j.id_token, j.refresh_token, j.expires_in); return tok;
+}
+async function api(m, path, body){
+  const t = await token();
+  const r = await fetch(DB + "/memo/" + path + ".json?auth=" + encodeURIComponent(t), {method: m, body: body === undefined ? undefined : JSON.stringify(body)});
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+$("#lf").onsubmit = async e => {
+  e.preventDefault(); $("#lerr").textContent = "";
+  try {
+    const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + K, {method: "POST",
+      headers: {"Content-Type": "application/json"}, body: JSON.stringify({email: $("#em").value.trim(), password: $("#pw").value, returnSecureToken: true})});
+    const j = await r.json();
+    if (j.error) throw new Error(/PASSWORD|EMAIL|CREDENTIAL|USER/.test(j.error.message) ? "帳號或密碼不對" : j.error.message);
+    keep(j.idToken, j.refreshToken, j.expiresIn); $("#pw").value = ""; boot();
+  } catch(err){ $("#lerr").textContent = "登入失敗：" + err.message; }
+};
+$("#out").onclick = () => { if (esL) esL.close(); rt = null; tok = null; LS.removeItem("rtremote_rt"); boot(); };
+// ---- send a command to the screen
+let lastSent = "";
+async function send(c, say){
+  c = Object.assign({proto: live.proto || curProto}, c, {n: Date.now() + "-" + Math.random().toString(36).slice(2, 7)});
+  try { await api("PUT", "cmd", c); if (say) $("#vcs").textContent = "✓ " + say; } catch(e){ $("#vcs").textContent = "⚠ 送不出去：" + e.message; }
+}
+document.querySelectorAll(".grid button").forEach(b => b.onclick = () => {
+  const c = {op: b.dataset.c}; if (b.dataset.d) c.d = +b.dataset.d;
+  if (c.op === "note") c.id = live.id;
+  send(c);
+});
+// ---- protocols
+PROTOS.forEach(p => { const b = document.createElement("button"); b.textContent = p[1]; b.dataset.k = p[0];
+  b.onclick = () => send({op: "proto", proto: p[0]}); $("#protos").appendChild(b); });
+async function loadProto(pr){
+  curProto = pr;
+  document.querySelectorAll("#protos button").forEach(b => b.classList.toggle("on", b.dataset.k === pr));
+  lines = []; labels = new Set(); $("#lines").innerHTML = "";
+  try { const L = await api("GET", "lines/" + pr); if (curProto !== pr) return;
+    lines = (L && L.lines) || [];
+    lines.forEach((x, i) => { (x[1] || "").split(/\s+/).forEach(t => { if (/^[AB]\d/.test(t)) labels.add(t); });
+      const b = document.createElement("button"); b.dataset.id = x[0];
+      b.innerHTML = '<b></b><span></span>'; b.querySelector("b").textContent = /^[AB]\d/.test(x[1]) ? x[1] : ""; b.querySelector("span").textContent = x[2];
+      b.onclick = () => send({op: "go", id: x[0]}); $("#lines").appendChild(b); });
+    if (!lines.length) $("#lines").textContent = "（電腦還沒打開過這一份；在電腦切到這一份後就會出現）";
+    markLine();
+  } catch(e){}
+  loadNote("_general", $("#gen"), $("#gs"));
+}
+function markLine(){ document.querySelectorAll("#lines button").forEach(b => b.classList.toggle("cur", b.dataset.id === live.id)); }
+// ---- what is on the screen
+function showLive(){
+  const p = PROTOS.find(x => x[0] === live.proto);
+  $("#now .pt").innerHTML = ""; $("#now .pt").textContent = "螢幕：" + (p ? p[1] : live.title || "—");
+  if (live.pop) { const s = document.createElement("span"); s.className = "pop"; s.textContent = "NCCN 依據開著"; $("#now .pt").appendChild(s); }
+  $("#now .lb").textContent = live.id ? (live.label || "") : "（還沒選行）";
+  $("#now .sec").textContent = live.id ? live.sec : "在電腦點一行，或按 ⬇ 下一行。";
+  if (live.proto && live.proto !== curProto) loadProto(live.proto);
+  markLine();
+  const k = live.proto && live.id ? "P:" + live.id : "";
+  if (k !== noteKey) { noteKey = k; openedNote = ""; if (k) loadNote(k, $("#note"), $("#ns")); else { $("#note").value = ""; $("#note").disabled = true; $("#ns").textContent = ""; } }
+}
+function listenLive(){
+  if (esL) esL.close();
+  esL = new EventSource(DB + "/memo/live.json?auth=" + encodeURIComponent(tok));
+  esL.addEventListener("put", e => { const m = JSON.parse(e.data);
+    if (m.path === "/") live = m.data || {}; else { const f = m.path.slice(1); live[f] = m.data; }
+    st("已連線"); showLive(); });
+  esL.addEventListener("patch", e => { const m = JSON.parse(e.data); Object.assign(live, m.data); showLive(); });
+  const again = () => { st("重新連線…"); setTimeout(async () => { try { await token(); listenLive(); } catch(e){ boot(); } }, 2000); };
+  esL.addEventListener("auth_revoked", again); esL.addEventListener("cancel", again);
+  esL.onerror = () => { if (esL.readyState === 2) again(); else st("重新連線…"); };
+}
+// ---- notes
+const timers = {};
+async function loadNote(id, ta, ns){
+  const pr = curProto || live.proto; if (!pr) return;
+  ta.disabled = false; ta.dataset.id = id; ta.dataset.pr = pr;
+  try { const v = await api("GET", "notes/" + encodeURIComponent(pr) + "/" + encodeURIComponent(id));
+    if (ta.dataset.id !== id) return;
+    if (document.activeElement !== ta) ta.value = (v && v.t) || "";
+    ns.textContent = v && v.t ? "上次儲存 " + new Date(v.ts).toLocaleTimeString().slice(0, -3) : "";
+  } catch(e){ ns.textContent = "⚠ 讀不到：" + e.message; }
+}
+function saveNote(ta, ns){
+  const id = ta.dataset.id, pr = ta.dataset.pr; if (!id || !pr) return;
+  clearTimeout(timers[id]);
+  timers[id] = setTimeout(async () => {
+    const isLine = id.indexOf("P:") === 0, eid = id.slice(2);
+    const i = lines.findIndex(x => x[0] === eid);
+    const v = {t: ta.value.trim() ? ta.value : "", ts: Date.now(), ptitle: live.title || "",
+      label: isLine ? (live.id === eid ? live.label : (lines[i] && lines[i][1]) || "") : "其他",
+      sec: isLine ? (live.id === eid ? live.sec : (lines[i] && lines[i][2]) || "") : "整份", sum: "", ord: i >= 0 ? i : 9999};
+    try { await api("PUT", "notes/" + encodeURIComponent(pr) + "/" + encodeURIComponent(id), v);
+      ns.textContent = "已同步 " + new Date().toLocaleTimeString().slice(0, -3);
+      if (isLine && openedNote !== id) { openedNote = id; send({op: "note", id: eid}); }   // show the note box on the screen
+    } catch(e){ ns.textContent = "⚠ 沒存到：" + e.message; }
+  }, 500);
+}
+$("#note").addEventListener("input", () => saveNote($("#note"), $("#ns")));
+$("#gen").addEventListener("input", () => saveNote($("#gen"), $("#gs")));
+// ---- speech: dictation into the note, and voice commands
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+$("#vl").value = LS.getItem("rtremote_vl") || "zh-TW"; $("#vl").onchange = () => LS.setItem("rtremote_vl", $("#vl").value);
+let dictR = null;
+$("#dict").onclick = () => {
+  if (dictR) { dictR.stop(); return; }
+  if (!SR) { $("#ns").textContent = "這支手機的瀏覽器不支援語音辨識：請用鍵盤上的麥克風鍵"; $("#note").focus(); return; }
+  if (vcR) vcStop();
+  const ta = $("#note"); if (ta.disabled) return;
+  const r = new SR(); r.lang = $("#vl").value; r.continuous = true; r.interimResults = true;
+  const base = ta.value, sep = base && !/\s$/.test(base) ? (r.lang === "zh-TW" ? "，" : " ") : ""; let fin = "";
+  r.onresult = ev => { let tmp = ""; for (let i = ev.resultIndex; i < ev.results.length; i++) { const x = ev.results[i]; if (x.isFinal) fin += x[0].transcript; else tmp += x[0].transcript; }
+    ta.value = base + sep + fin + tmp; saveNote(ta, $("#ns")); };
+  r.onerror = ev => { $("#ns").textContent = ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "麥克風被擋：請改用 Chrome 開這一頁並允許麥克風，或用鍵盤上的麥克風鍵" : "語音錯誤：" + ev.error;
+    dictR = null; $("#dict").classList.remove("on"); $("#dict").textContent = "🎤 口述"; };
+  r.onend = () => { dictR = null; $("#dict").classList.remove("on"); $("#dict").textContent = "🎤 口述"; ta.value = base + (fin ? sep + fin : ""); saveNote(ta, $("#ns")); };
+  try { r.start(); dictR = r; $("#dict").classList.add("on"); $("#dict").textContent = "⏹ 停止"; } catch(e){}
+};
+// ---- voice commands: listen all the time, act only on keywords (and, if set, only right after the name)
+const PROTO_RE = [["nsclc", "非小細胞|non[- ]?small|nsclc"], ["sclc", "小細胞|small cell|sclc"], ["cervical", "子宮頸|cervi\\w*"], ["rectal", "直腸|rect\\w*"],
+  ["esophagus", "食道|esophag\\w*"], ["gastric", "胃癌|gastric|stomach"], ["prostate", "攝護腺|前列腺|prostat\\w*"], ["npc", "鼻咽|nasophar\\w*|npc"],
+  ["hn", "頭頸|head (?:and|&) neck"], ["breast", "乳癌|乳房|breast"]];
+const RULES = [   // [pattern, action, label, wake-only]
+  ["下一份|next protocol", {op: "protoStep", d: 1}, "下一份"], ["上一份|previous protocol", {op: "protoStep", d: -1}, "上一份"],
+  ["下一行|下行|next line", {op: "line", d: 1}, "下一行"], ["上一行|上行|previous line", {op: "line", d: -1}, "上一行"],
+  ["下一項|下一個|下一條|next item|next change|next", {op: "item", d: 1}, "下一項"], ["上一項|上一個|上一條|previous item|previous|go back", {op: "item", d: -1}, "上一項"],
+  ["往下捲|向下捲|往下|向下|scroll down", {op: "scroll", d: 1}, "往下捲"], ["往上捲|向上捲|往上|向上|scroll up", {op: "scroll", d: -1}, "往上捲"],
+  ["下(?![一行面午])|down", {op: "scroll", d: 1}, "往下捲", 1], ["上(?![一行面午])|up", {op: "scroll", d: -1}, "往上捲", 1],
+  ["點一下|點擊|按一下|click", {op: "clickHere"}, "點一下"],
+  ["打開依據|開依據|打開 ?nccn|依據|參考|nccn|reference|open", {op: "ref"}, "開 NCCN 依據"], ["關閉|關掉|收起|close", {op: "close"}, "關閉"],
+  ["大圖|全頁|整頁|full page", {op: "img"}, "整頁大圖"], ["放大|字大|bigger|zoom in|larger", {op: "zoom", d: 1}, "字放大"],
+  ["縮小|字小|smaller|zoom out", {op: "zoom", d: -1}, "字縮小"], ["回到最上面|最上面|back to top", {op: "top"}, "回到最上面"],
+  ["刪除備忘|刪掉備忘|delete (?:the )?note", {op: "delNote"}, "刪除這一行的備忘"],
+  ["暫停|pause", {op: "pause"}, "暫停"], ["繼續|resume", {op: "resume"}, "繼續"]];
+PROTO_RE.forEach(([k, re]) => RULES.push([re, {op: "proto", proto: k}, "換到 " + PROTOS.find(x => x[0] === k)[1]]));
+function label(t){
+  const m = t.replace(/[\s，,.。]/g, "").toUpperCase().match(/([AB])(\d)(?:[-－—_之的槓杠]?(\d{1,2}))?/);
+  if (!m) return null;
+  const a = m[1] + m[2] + (m[3] ? "-" + m[3] : ""), b = m[1] + m[2] + (m[3] || "");
+  if (labels.has(a)) return a; if (labels.has(b)) return b;
+  return m[3] && !/[-－—_之的槓杠]/.test(t) && +(m[2] + m[3]) <= 15 ? b : a;
+}
+const WK_DEF = "Brian,布萊恩,布萊安,布蘭恩,布萊";
+function wakeNames(){ return ($("#wk").value || WK_DEF).split(/[,，、\s]+/).map(x => x.trim()).filter(Boolean); }
+function esc(x){ return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+function scan(raw){                       // -> [{act, say}] in the order spoken
+  const t = raw.toLowerCase(), wake = $("#mode").value === "wake", hits = [];
+  const tn = t.replace(/刪除備忘|刪掉備忘|delete (?:the )?note/gi, x => "#".repeat(x.length));   // "delete note" is not "note ..."
+  let m = tn.match(/(?:備忘|記下|記錄|筆記|note)[\s:：,，]*(.+)$/i), noteAt = m ? m.index : -1;
+  const body = noteAt >= 0 ? t.slice(0, noteAt) : t;
+  RULES.forEach(([re, act, say, wakeOnly]) => { if (wakeOnly && !wake) return;
+    const R = new RegExp(re, "gi"); let x; while ((x = R.exec(body))) { hits.push({pos: x.index, end: x.index + x[0].length, act: act, say: say}); if (!x[0].length) R.lastIndex++; } });
+  const R2 = /([ab])\s*(\d)(?:\s*[-－—_之的槓杠]?\s*(\d{1,2}))?/gi; let y;
+  while ((y = R2.exec(body))) { const l = label(y[0]); if (l) hits.push({pos: y.index, end: y.index + y[0].length, act: {op: "label", label: l}, say: "跳到 " + l}); }
+  if (noteAt >= 0) hits.push({pos: noteAt, end: t.length, act: {op: "note"}, say: "記到備忘", text: raw.slice(raw.length - (t.length - noteAt)).replace(/^(?:備忘|記下|記錄|筆記|note)[\s:：,，]*/i, "")});
+  hits.sort((a, b) => a.pos - b.pos || (b.end - b.pos) - (a.end - a.pos));
+  const keep = []; let lastEnd = -1;
+  hits.forEach(h => { if (h.pos >= lastEnd) { keep.push(h); lastEnd = h.end; } });   // drop overlaps (the longer one at a spot wins)
+  if (!wake) return keep;
+  const W = []; wakeNames().forEach(n => { const R = new RegExp(esc(n.toLowerCase()), "g"); let z; while ((z = R.exec(t))) W.push(z.index + z[0].length); });
+  W.sort((a, b) => a - b);
+  const ok = []; let anchor = null;
+  keep.forEach(h => { const w = W.filter(e => e <= h.pos + 1).pop();
+    const gap = s => t.slice(s, h.pos).replace(/[\s，,。.、！!？?]|然後|接著|再來|幫我|請|再|and|then|please/g, "").length;
+    if (w !== undefined && gap(w) <= 2) { ok.push(h); anchor = h.end; }
+    else if (anchor !== null && gap(anchor) <= 2) { ok.push(h); anchor = h.end; }
+    else anchor = null; });
+  return ok;
+}
+let paused = false;
+function setPause(v){ paused = v; $("#pz").classList.toggle("on", v); $("#pz").textContent = v ? "▶ 繼續聽指令" : "⏸ 暫停（同事發言時）"; }
+$("#pz").onclick = () => setPause(!paused);
+$("#wk").value = LS.getItem("rtremote_wk2") || WK_DEF; $("#wk").onchange = () => LS.setItem("rtremote_wk2", $("#wk").value);
+$("#mode").value = LS.getItem("rtremote_mode") || "ptt";
+function applyMode(){ const m = $("#mode").value; $("#ptt").hidden = m !== "ptt"; $("#vc").hidden = m === "ptt"; $("#wkrow").hidden = m !== "wake";
+  if (m === "ptt" && vcOn) vcStop(); if (m === "ptt" && window.VX) VX.stop(); }
+$("#mode").onchange = () => { LS.setItem("rtremote_mode", $("#mode").value); applyMode(); };
+function run(h, heard){
+  const a = h.act;
+  if (a.op === "resume") { setPause(false); return "繼續"; }
+  if (paused) return null;
+  if (a.op === "pause") { setPause(true); return "暫停"; }
+  if (a.op === "note") { const ta = $("#note"); if (ta.disabled || !h.text.trim()) return "⚠ 還沒選行，備忘沒地方放";
+    ta.value = ta.value + (ta.value && !/\s$/.test(ta.value) ? ($("#vl").value === "zh-TW" ? "，" : " ") : "") + h.text.trim(); saveNote(ta, $("#ns")); return "記到備忘：" + h.text.trim(); }
+  if (a.op === "delNote") { delNote("note", true); return "刪除這一行的備忘（下面可以復原）"; }
+  if (a.op === "clickHere") { tapClick(); return "點一下"; }
+  send(Object.assign({}, a)); return h.say;
+}
+let vcR = null, vcOn = false;
+function vcStop(){ vcOn = false; if (vcR) try { vcR.stop(); } catch(e){} vcR = null; $("#vc").classList.remove("on"); $("#vc").textContent = "🎙 開始聽指令"; }
+function vcStart(){
+  const r = new SR(); r.lang = $("#vl").value; r.continuous = true; r.interimResults = true;
+  r.onresult = ev => { for (let i = ev.resultIndex; i < ev.results.length; i++) { const x = ev.results[i], tx = x[0].transcript;
+      if (!x.isFinal) { $("#vcs").textContent = "… " + tx; continue; }
+      handle(tx); } };
+  r.onerror = ev => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") { $("#vcs").textContent = "麥克風被擋：請改用 Chrome 開這一頁並允許麥克風"; vcStop(); } };
+  r.onend = () => { if (vcOn) { try { r.start(); } catch(e){ setTimeout(() => { if (vcOn) vcStart(); }, 300); } } };
+  try { r.start(); vcR = r; } catch(e){ vcStop(); }
+}
+$("#vc").onclick = () => {
+  if (window.VX && VX.active()) { if (dictR) dictR.stop(); VX.toggle(); return; }
+  if (vcOn) { vcStop(); return; }
+  if (!SR) { $("#vcs").textContent = "這支手機的瀏覽器不支援語音辨識（iPhone 請用 Safari，Android 用 Chrome）"; return; }
+  if (dictR) dictR.stop();
+  vcOn = true; $("#vc").classList.add("on"); $("#vc").textContent = "⏹ 停止聽指令"; $("#vcs").textContent = "聆聽中…"; vcStart();
+};
+// ---- one heard sentence -> Claude (natural language) or the fixed keywords
+function rulesRun(tx){
+  const hs = scan(tx), done = hs.map(h => run(h, tx)).filter(Boolean);
+  $("#vcs").textContent = done.length ? "✓ " + done.join("、") + "　（聽到：" + tx.trim() + "）" : (paused ? "⏸ 暫停中（聽到：" + tx.trim() + "）" : "（略過：" + tx.trim() + "）");
+  if (done.length && navigator.vibrate) navigator.vibrate(40);
+}
+function aiReady(){ return $("#aion").checked && !!LS.getItem("rtremote_ak"); }
+function wakeAt(t){ const lo = t.toLowerCase(); let best = -1;
+  wakeNames().forEach(n => { const i = lo.indexOf(n.toLowerCase()); if (i >= 0 && (best < 0 || i < best)) best = i; });
+  return best; }
+let aiChain = Promise.resolve();
+function fastPath(body, heard){          // only when nothing is left over once the name, fillers and keywords are taken out
+  const hs = scan(body); if (!hs.length || hs.some(h => h.act.op === "note" || h.act.op === "delNote")) return false;
+  let rest = body.toLowerCase(); hs.slice().sort((a, b) => b.pos - a.pos).forEach(h => { rest = rest.slice(0, h.pos) + " " + rest.slice(h.end); });
+  wakeNames().forEach(n => { rest = rest.split(n.toLowerCase()).join(" "); });
+  rest = rest.replace(/[\s，,。.、！!？?]|然後|接著|再來|幫我|麻煩|跳到|跳去|切到|換到|回到|請|再|好|到|一下|一點|and|then|please|ok|go to/g, "");
+  if (rest.length > 1) return false;
+  const done = hs.map(h => run(h, heard)).filter(Boolean);
+  $("#vcs").textContent = "⚡ " + done.join("、") + "　（聽到：" + heard + "）"; if (navigator.vibrate) navigator.vibrate(40);
+  return true;
+}
+function handle(tx){
+  tx = (tx || "").trim(); if (!tx) return;
+  const mode = $("#mode").value;
+  if (!aiReady()) { rulesRun(tx); return; }
+  let body = tx;
+  if (mode === "wake") { const i = wakeAt(tx); if (i < 0) { $("#vcs").textContent = (paused ? "⏸ 暫停中" : "（沒叫名字，略過）") + "（聽到：" + tx + "）"; return; } body = tx.slice(i); }
+  const bare = body.replace(/[\s，,。.、！!？?]/g, "");
+  if (paused) { if (/繼續|resume/i.test(body) && bare.length <= 12) { setPause(false); $("#vcs").textContent = "✓ 繼續"; }
+    else $("#vcs").textContent = "⏸ 暫停中（聽到：" + tx + "）"; return; }
+  if (/暫停|pause/i.test(body) && bare.length <= 12) { setPause(true); $("#vcs").textContent = "✓ 暫停"; return; }
+  if (fastPath(body, tx)) return;
+  aiChain = aiChain.then(() => aiRun(body, tx));
+}
+// ---- Claude API (called straight from this page; the key stays on this phone)
+function aiKeyUi(){ const k = LS.getItem("rtremote_ak"); $("#ak").value = ""; $("#ak").placeholder = k ? "已存：…" + k.slice(-4) + "（要換就貼新的）" : "sk-ant-…（只存在這支手機）";
+  $("#aist").textContent = k ? ($("#aion").checked ? "🤖 Claude：" + $("#am").selectedOptions[0].textContent.split("（")[0] : "🤖 Claude 已關（只認固定關鍵字）") : "🤖 還沒設 Claude 金鑰：只認固定關鍵字（在下面「Claude 設定」貼金鑰）"; }
+$("#am").value = LS.getItem("rtremote_am") || "claude-opus-5-5";
+$("#am").onchange = () => { LS.setItem("rtremote_am", $("#am").value); aiKeyUi(); };
+$("#aion").checked = LS.getItem("rtremote_aion") !== "0";
+$("#aion").onchange = () => { LS.setItem("rtremote_aion", $("#aion").checked ? "1" : "0"); aiKeyUi(); };
+$("#ak").onchange = () => { const v = $("#ak").value.trim(); if (v) { LS.setItem("rtremote_ak", v); $("#aks").textContent = "已存在這支手機。按「測試」試試看。"; } aiKeyUi(); };
+$("#akdel").onclick = () => { LS.removeItem("rtremote_ak"); $("#aks").textContent = "金鑰已從這支手機清除"; aiKeyUi(); };
+let noFb = false;
+async function claude(body){
+  const key = LS.getItem("rtremote_ak"); if (!key) throw new Error("還沒設 API 金鑰");
+  const model = $("#am").value, h = {"content-type": "application/json", "x-api-key": key, "anthropic-version": "2026-10-21",
+    "anthropic-dangerous-direct-browser-access": "true"};
+  body = Object.assign({model: model}, body);
+  if (model !== "claude-haiku-5-5" && !noFb) { h["anthropic-beta"] = "server-side-fallback-2026-07-01"; body.fallbacks = "default"; }
+  const r = await fetch("https://api.anthropic.com/v1/messages", {method: "POST", headers: h, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const m = (j.error && j.error.message) || ("HTTP " + r.status);
+    if (r.status === 400 && body.fallbacks && /fallback|beta/i.test(m)) { const b2 = Object.assign({}, body); delete b2.fallbacks; delete b2.model; noFb = true; return claude(b2); }
+    throw new Error(r.status === 401 ? "金鑰不對或已失效" : r.status === 429 ? "太頻繁或額度用完：" + m : m); }
+  if (j.stop_reason === "refusal") throw new Error("Claude 拒絕回答這一句");
+  return j;
+}
+const textOf = j => (j.content || []).filter(b => b.type === "text").map(b => b.text).join("");
+const OPS = ["line", "item", "scroll", "protoStep", "proto", "label", "go", "ref", "close", "img", "zoom", "top", "clickHere", "note", "delNote", "ask", "pause", "resume"];
+const SCHEMA = {type: "object", additionalProperties: false, required: ["actions", "reply"], properties: {
+  actions: {type: "array", items: {type: "object", additionalProperties: false, required: ["op", "d", "proto", "label", "id", "text"], properties: {
+    op: {type: "string", enum: OPS}, d: {type: "integer"}, proto: {type: "string"}, label: {type: "string"}, id: {type: "string"}, text: {type: "string"}}}},
+  reply: {type: "string"}}};
+const SYS = `You turn the presenter's spoken words into actions on a presentation screen.
+Setting: a radiation oncology department meeting. The presenter is reviewing ten 2026 department radiotherapy (RT) protocols, each revised against the latest NCCN guideline. The screen shows one protocol at a time as numbered lines; revised lines carry labels such as A1, A2-1, B3 (A = content change, B = English wording). Each line can open a popup with the NCCN reference pages, and each line can have a meeting note.
+The presenter speaks Mandarin (Taiwan), sometimes mixed with English, into a phone; speech recognition may produce homophone errors (for example 下一航 for 下一行, A21 for A2-1). Read through such errors.
+
+Return the actions the presenter wants, in the order spoken. Fields: op, d, proto, label, id, text. Use d=0 and empty strings for fields an op does not use.
+- line: move the highlight to the next (d=1) or previous (d=-1) line. For several lines, set d to the count, e.g. 往下三行 -> d=3.
+- item: next (d=1) or previous (d=-1) revised item; d may be larger for several.
+- scroll: scroll the page; d=1 is about half a screen down, negative is up. 一點 -> 1, 一頁/很多 -> 2.
+- protoStep: next (d=1) or previous (d=-1) protocol.
+- proto: switch to a protocol; proto = one key from the protocol list.
+- label: jump to a revision label in the current protocol; label = exactly as in the line list (e.g. A2-1).
+- go: jump to a specific line the presenter describes by its content or section; id = that line's id from the line list. Use label instead when they say a label.
+- ref: open the NCCN reference popup for the current line. close: close the popup, panel or note box. img: show the NCCN page full size (popup must be open). zoom: text bigger (d=1) or smaller (d=-1). top: back to the top.
+- clickHere: click where the red pointer is.
+- note: add text to the current line's note. text = what the presenter dictates, kept in their words; fix only obvious recognition errors.
+- delNote: delete the current line's note.
+- ask: the presenter asks to look something up or poses a factual question for you to answer (查一下, Google 一下, 幫我找, 搜尋, NCCN 怎麼說, what does the evidence say...). text = a complete, self-contained question in the presenter's language; replace words like 這條/這個/this line with the actual protocol and line content from the context.
+- pause / resume: stop or restart voice control.
+
+If the words are discussion, thinking aloud, or talk with colleagues rather than an instruction for the screen, return no actions. When in doubt, return no actions; acting on a colleague's remark is worse than missing a command.
+reply: at most one short line in Traditional Chinese saying what you did, or why nothing was done.`;
+function ctxStatic(){
+  const pr = live.proto || curProto, p = PROTOS.find(x => x[0] === pr);
+  return "Protocol list (key: name): " + PROTOS.map(x => x[0] + ": " + x[2] + " / " + x[1]).join("; ") +
+    "\nCurrent protocol: " + (p ? p[0] + " (" + p[2] + ")" : "unknown") +
+    "\nLines of the current protocol (id | label | text):\n" + (lines.length ? lines.map(x => x[0] + " | " + (x[1] || "") + " | " + String(x[2] || "").slice(0, 90)).join("\n") : "(not loaded)");
+}
+function ctxNow(){
+  return "Screen now: protocol " + (live.proto || curProto || "?") + "; current line " + (live.id ? live.id + " | " + (live.label || "") + " | " + String(live.sec || "").slice(0, 200) : "none selected") +
+    "; NCCN popup " + (live.pop ? "open" : "closed") + "." + ($("#note").value.trim() ? " Current note: " + $("#note").value.trim().slice(0, 200) : "");
+}
+async function parseCmd(words){
+  const j = await claude({max_tokens: 4000, output_config: {effort: "low", format: {type: "json_schema", schema: SCHEMA}},
+    system: [{type: "text", text: SYS}, {type: "text", text: ctxStatic(), cache_control: {type: "ephemeral"}}],
+    messages: [{role: "user", content: ctxNow() + "\n\nPresenter said: " + words}]});
+  if (j.stop_reason === "max_tokens") throw new Error("回答被截斷");
+  const o = JSON.parse(textOf(j)); o.actions = (o.actions || []).filter(a => a && OPS.indexOf(a.op) >= 0); return o;
+}
+const SAY = {line: d => d > 0 ? "下 " + d + " 行" : "上 " + (-d) + " 行", item: d => d > 0 ? "下一項" : "上一項", scroll: d => d > 0 ? "往下捲" : "往上捲",
+  protoStep: d => d > 0 ? "下一份" : "上一份", zoom: d => d > 0 ? "字放大" : "字縮小", ref: () => "開 NCCN 依據", close: () => "關閉", img: () => "整頁大圖", top: () => "回到最上面"};
+const wait = ms => new Promise(r => setTimeout(r, ms));
+async function settle(prev){        // after a jump, wait until the screen reports the new line and its note is loaded
+  for (let t = 0; t < 40 && (live.id === prev || $("#note").dataset.id !== "P:" + live.id); t++) await wait(100);
+  await wait(400);
+}
+async function doActs(acts){
+  const done = []; let moved = null;
+  for (const a of acts) {
+    if ((a.op === "note" || a.op === "delNote") && moved !== null) { await settle(moved); moved = null; }
+    if (["line", "item", "label", "go", "proto", "protoStep"].indexOf(a.op) >= 0 && moved === null) moved = live.id || "";
+    const d = Math.max(-15, Math.min(15, a.d | 0)) || 1;
+    if (a.op === "line" || a.op === "item") { await send({op: a.op, d: d}); done.push(SAY[a.op](d)); await wait(150); continue; }
+    if (a.op === "zoom" || a.op === "protoStep") {
+      const n = a.op === "protoStep" ? 1 : Math.min(4, Math.abs(d));
+      for (let i = 0; i < n; i++) { await send({op: a.op, d: d > 0 ? 1 : -1}); await wait(200); }
+      done.push(SAY[a.op](d)); continue; }
+    if (a.op === "scroll") { await send({op: "scroll", d: d}); done.push(SAY.scroll(d)); }
+    else if (SAY[a.op]) { await send({op: a.op}); done.push(SAY[a.op]()); }
+    else if (a.op === "proto") { const p = PROTOS.find(x => x[0] === a.proto); if (!p) continue; await send({op: "proto", proto: p[0]}); done.push("換到 " + p[1]); await wait(900); }
+    else if (a.op === "label") { const l = labels.has(a.label) ? a.label : label(a.label || ""); if (!l) continue; await send({op: "label", label: l}); done.push("跳到 " + l); }
+    else if (a.op === "go") { const x = lines.find(y => y[0] === a.id); if (!x) continue; await send({op: "go", id: a.id}); done.push("跳到 " + (x[1] || String(x[2] || "").slice(0, 14))); }
+    else if (a.op === "ask") { if (!a.text.trim()) continue; done.push("查詢：" + a.text.trim()); ask(a.text.trim()); }
+    else { const r = run({act: {op: a.op === "note" ? "note" : a.op}, text: a.text || "", say: ""}); if (r) done.push(r); }
+    await wait(150);
+  }
+  return done;
+}
+async function aiRun(body, heard){
+  $("#vcs").textContent = "🤔 Claude 判斷中…（聽到：" + heard + "）";
+  const t0 = Date.now();
+  try {
+    const o = await parseCmd(body);
+    if (!o.actions.length) { $("#vcs").textContent = "💬 " + (o.reply || "不是給螢幕的指令，略過") + "（聽到：" + heard + "）"; return; }
+    const done = await doActs(o.actions);
+    $("#vcs").textContent = "✓ " + (done.join("、") || o.reply) + "（聽到：" + heard + "，" + ((Date.now() - t0) / 1000).toFixed(1) + " 秒）";
+    if (navigator.vibrate) navigator.vibrate(40);
+  } catch(e){ $("#vcs").textContent = "⚠ Claude：" + e.message + "；改用固定關鍵字"; setTimeout(() => rulesRun(heard), 1200); }
+}
+$("#aktest").onclick = async () => {
+  $("#aks").textContent = "測試中…";
+  try { const t0 = Date.now(), o = await parseCmd("下一行，然後打開依據");
+    $("#aks").textContent = "✓ 可以用（" + ((Date.now() - t0) / 1000).toFixed(1) + " 秒）：「下一行，然後打開依據」→ " + o.actions.map(a => a.op + (a.d ? " " + a.d : "")).join("、"); }
+  catch(e){ $("#aks").textContent = "⚠ " + e.message; }
+};
+// ---- look something up: Claude with web search; the answer goes to the phone and to the screen
+const ASK_SYS = `You answer questions raised during a radiation oncology department meeting that is reviewing the department's RT protocols against the latest NCCN guidelines. The audience is radiation oncologists.
+Search the web and rely on authoritative, current sources: NCCN guidelines, ASTRO/ESTRO/ASCO guidelines, peer-reviewed trials (PubMed, journal sites). Prefer the newest version and say which version or year you used.
+Answer in Traditional Chinese (keep medical terms, trial names and doses in English). Keep it short enough to read on a slide: lead with the direct answer in one or two lines, then at most five short bullet lines of key evidence (guideline, trial, numbers). Plain text, no Markdown headings or tables.
+If the sources disagree, or you could not confirm something, say so plainly instead of guessing.`;
+let askN = 0;
+async function ask(q){
+  const my = ++askN;
+  $("#askq").textContent = "問：" + q; $("#aska").textContent = "🔎 Claude 上網查詢中…（約 10–40 秒）"; $("#asks").innerHTML = "";
+  send({op: "answer", q: q, a: "🔎 Searching…", src: []});
+  try {
+    let messages = [{role: "user", content: ctxNow() + "\n\nQuestion: " + q}], j = null;
+    for (let i = 0; i < 4; i++) {
+      j = await claude({max_tokens: 16000, output_config: {effort: "medium"}, system: ASK_SYS,
+        tools: [{type: "web_search_20260318", name: "web_search", max_uses: 5}], messages: messages});
+      if (j.stop_reason !== "pause_turn") break;
+      messages = messages.concat([{role: "assistant", content: j.content}]);
+    }
+    if (my !== askN) return;
+    const a = textOf(j).trim() || "（沒有得到答案）", src = [], seen = {};
+    const add = (u, t) => { if (u && /^https?:\/\//.test(u) && !seen[u]) { seen[u] = 1; src.push({u: u, t: String(t || "").slice(0, 120)}); } };
+    (j.content || []).forEach(b => (b.citations || []).forEach(c => add(c.url, c.title)));
+    if (!src.length) (j.content || []).forEach(b => { if (b.type === "web_search_tool_result" && Array.isArray(b.content)) b.content.forEach(r => add(r.url, r.title)); });
+    $("#aska").textContent = a; showSrc(src.slice(0, 6));
+    send({op: "answer", q: q, a: a, src: src.slice(0, 6)});
+  } catch(e){ if (my !== askN) return; $("#aska").textContent = "⚠ 查詢失敗：" + e.message; send({op: "answer", q: q, a: "⚠ " + e.message, src: []}); }
+}
+function showSrc(src){ const s = $("#asks"); s.innerHTML = "";
+  src.forEach((x, i) => { const a = document.createElement("a"); a.href = x.u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = (i + 1) + ". " + (x.t || x.u); s.appendChild(a); s.appendChild(document.createElement("br")); }); }
+$("#askgo").onclick = () => { const q = $("#askin").value.trim(); if (!q) return; if (!LS.getItem("rtremote_ak")) { $("#aska").textContent = "要先在「Claude 設定」貼 API 金鑰"; return; } $("#askin").value = ""; ask(q); };
+$("#askin").addEventListener("keydown", e => { if (e.key === "Enter") $("#askgo").click(); });
+$("#askx").onclick = () => send({op: "answerClose"});
+// ---- push to talk: hold the button, speak, let go
+let pttR = null, pttFin = "", pttTmp = "";
+const PTT_TXT = "🎙 按住說話，說完放開";
+$("#ptt").addEventListener("contextmenu", e => e.preventDefault());
+$("#ptt").addEventListener("pointerdown", e => {
+  e.preventDefault();
+  if (window.VX && VX.active()) { if (dictR) dictR.stop(); VX.pttDown(e); return; }
+  if (!SR) { $("#vcs").textContent = "這支手機的瀏覽器不支援語音辨識（請用 Chrome 開這一頁）"; return; }
+  if (pttR) return; if (dictR) dictR.stop();
+  try { $("#ptt").setPointerCapture(e.pointerId); } catch(x){}
+  const r = new SR(); r.lang = $("#vl").value; r.continuous = true; r.interimResults = true; pttFin = ""; pttTmp = "";
+  r.onresult = ev => { pttTmp = ""; for (let i = ev.resultIndex; i < ev.results.length; i++) { const x = ev.results[i]; if (x.isFinal) pttFin += x[0].transcript; else pttTmp += x[0].transcript; }
+    $("#vcs").textContent = "🎙 " + pttFin + pttTmp; };
+  r.onerror = ev => { if (ev.error === "not-allowed" || ev.error === "service-not-allowed") $("#vcs").textContent = "麥克風被擋：請改用 Chrome 開這一頁並允許麥克風"; };
+  r.onend = () => { const t = (pttFin + pttTmp).trim(); pttR = null; $("#ptt").classList.remove("on"); $("#ptt").textContent = PTT_TXT;
+    if (t) handle(t); else if (!/麥克風/.test($("#vcs").textContent)) $("#vcs").textContent = "（沒聽到，按住久一點再講）"; };
+  try { r.start(); pttR = r; $("#ptt").classList.add("on"); $("#ptt").textContent = "🔴 聽你說…放開就送出"; if (navigator.vibrate) navigator.vibrate(20); } catch(x){}
+});
+const pttUp = () => { if (window.VX && VX.active()) { VX.pttUp(); return; } if (pttR) { const r = pttR; setTimeout(() => { try { r.stop(); } catch(x){} }, 120); } };
+$("#ptt").addEventListener("pointerup", pttUp); $("#ptt").addEventListener("pointercancel", pttUp);
+applyMode(); aiKeyUi();
+// ---- delete a note (two taps; undo for 15 s)
+function delNote(which, now){
+  const ta = which === "gen" ? $("#gen") : $("#note"), ns = which === "gen" ? $("#gs") : $("#ns");
+  if (ta.disabled || !ta.value.trim()) { ns.textContent = "這一格是空的"; return; }
+  const old = ta.value; ta.value = ""; saveNote(ta, ns);
+  setTimeout(() => { ns.innerHTML = "已刪除<span class=\"undo\">復原</span>"; ns.querySelector(".undo").onclick = () => { ta.value = old; saveNote(ta, ns); }; }, 700);
+}
+document.querySelectorAll(".h .del").forEach(b => { let armT = null;
+  b.onclick = () => { if (!b.classList.contains("arm")) { b.classList.add("arm"); b.dataset.txt = b.textContent; b.textContent = "確定刪除？";
+      armT = setTimeout(() => { b.classList.remove("arm"); b.textContent = b.dataset.txt; }, 3000); return; }
+    clearTimeout(armT); b.classList.remove("arm"); b.textContent = b.dataset.txt; delNote(b.dataset.t); }; });
+// ---- touchpad: drag = move the red pointer on the screen, tap = click there; the strip scrolls
+const sid = Math.random().toString(36).slice(2, 9);
+let PX = 0, PY = 0, PS = 0, inflight = false, pend = false;
+async function sendPtr(){
+  if (inflight) { pend = true; return; } inflight = true;
+  try { await api("PUT", "ptr", {X: Math.round(PX), Y: Math.round(PY), S: Math.round(PS), sid: sid}); } catch(e){}
+  inflight = false; if (pend) { pend = false; sendPtr(); }
+}
+function tapClick(){ send({op: "click", X: Math.round(PX), Y: Math.round(PY), S: Math.round(PS), sid: sid}); if (navigator.vibrate) navigator.vibrate(25); }
+(function(){
+  const pad = $("#pad"); let last = null, moved = 0, t0 = 0;
+  pad.addEventListener("pointerdown", e => { pad.setPointerCapture(e.pointerId); last = [e.clientX, e.clientY]; moved = 0; t0 = Date.now(); pad.classList.add("act"); });
+  pad.addEventListener("pointermove", e => { if (!last) return; const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY];
+    const v = Math.hypot(dx, dy), g = 2.2 + Math.min(v, 30) / 8; moved += v; PX += dx * g; PY += dy * g; sendPtr(); });
+  const up = () => { if (!last) return; last = null; pad.classList.remove("act"); if (moved < 10 && Date.now() - t0 < 350) tapClick(); };
+  pad.addEventListener("pointerup", up); pad.addEventListener("pointercancel", () => { last = null; pad.classList.remove("act"); });
+  const sb = $("#sbar"); let sl = null;
+  sb.addEventListener("pointerdown", e => { sb.setPointerCapture(e.pointerId); sl = e.clientY; });
+  sb.addEventListener("pointermove", e => { if (sl === null) return; PS += (e.clientY - sl) * 4; sl = e.clientY; sendPtr(); });
+  sb.addEventListener("pointerup", () => { sl = null; }); sb.addEventListener("pointercancel", () => { sl = null; });
+})();
+// keep the phone screen awake while this page is open
+let wl = null; async function wake(){ try { if (navigator.wakeLock && document.visibilityState === "visible") wl = await navigator.wakeLock.request("screen"); } catch(e){} }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { wake(); if (rt) { token().then(listenLive).catch(() => {}); } } });
+// ---- start
+async function boot(){
+  const signed = !!rt;
+  $("#login").hidden = signed; $("#app").hidden = !signed; $("#out").hidden = !signed;
+  if (!signed) { st("未登入"); return; }
+  st("連線中…");
+  try { await token(); listenLive(); wake(); } catch(e){ st("⚠ " + e.message); if (!rt) boot(); }
+}
+boot();
+// ===== 聲紋版：自己收音 → 本機聲紋比對 → 雲端語音轉文字 → handle() =====
+// 只有「聲紋版」頁面才有這一段；原本的 rt-remote.html 不含。
+window.VX = (() => {
+  const ORT_BASE = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+  const MODEL_URL = "https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx";
+  const MODEL_CACHE = "rtv-model-1";
+  const SR16 = 16000;
+  const STT = { groq:   {url: "https://api.groq.com/openai/v1/audio/transcriptions", model: "whisper-large-v3-turbo"},
+                openai: {url: "https://api.openai.com/v1/audio/transcriptions",   model: "gpt-4o-mini-transcribe"} };
+  const say = t => { $("#vxs").textContent = t; };
+
+  // ---------------------------------------------------------------- Kaldi 式 fbank（80 維、25 ms／10 ms、povey 窗）＋平均值正規化
+  const NFFT = 512, FLEN = 400, FSHIFT = 160, NMEL = 80;
+  const win = new Float32Array(FLEN);
+  for (let i = 0; i < FLEN; i++) win[i] = Math.pow(0.5 - 0.5 * Math.cos(2 * Math.PI * i / (FLEN - 1)), 0.85);
+  const melOf = f => 1127 * Math.log(1 + f / 700);
+  const melFb = (() => { const lo = melOf(20), hi = melOf(SR16 / 2), d = (hi - lo) / (NMEL + 1), out = [];
+    for (let m = 0; m < NMEL; m++) { const l = lo + m * d, c = l + d, r = c + d, w = []; let first = -1;
+      for (let k = 0; k < NFFT / 2; k++) { const mf = melOf(k * SR16 / NFFT);
+        if (mf > l && mf < r) { if (first < 0) first = k; w.push(mf <= c ? (mf - l) / (c - l) : (r - mf) / (r - c)); } }
+      out.push({first, w: Float32Array.from(w)}); }
+    return out; })();
+  const rev = new Uint16Array(NFFT), cosT = new Float32Array(NFFT / 2), sinT = new Float32Array(NFFT / 2);
+  for (let i = 0; i < NFFT; i++) { let r = 0; for (let b = 0; b < 9; b++) if (i & (1 << b)) r |= 1 << (8 - b); rev[i] = r; }
+  for (let i = 0; i < NFFT / 2; i++) { cosT[i] = Math.cos(2 * Math.PI * i / NFFT); sinT[i] = Math.sin(2 * Math.PI * i / NFFT); }
+  function fft(re, im){
+    for (let i = 0; i < NFFT; i++) { const j = rev[i]; if (j > i) { const t = re[i]; re[i] = re[j]; re[j] = t; } }
+    for (let size = 2; size <= NFFT; size <<= 1) { const half = size >> 1, step = NFFT / size;
+      for (let s = 0; s < NFFT; s += size) for (let k = 0; k < half; k++) {
+        const c = cosT[k * step], sn = -sinT[k * step], a = s + k, b = a + half;
+        const tr = re[b] * c - im[b] * sn, ti = re[b] * sn + im[b] * c;
+        re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti; } }
+  }
+  function fbank(pcm){                    // Float32Array @16k -> {data: Float32Array(T*80), T}
+    const T = pcm.length < FLEN ? 0 : 1 + Math.floor((pcm.length - FLEN) / FSHIFT);
+    const out = new Float32Array(T * NMEL), re = new Float32Array(NFFT), im = new Float32Array(NFFT), mean = new Float64Array(NMEL);
+    for (let t = 0; t < T; t++) { const o = t * FSHIFT; let dc = 0;
+      for (let i = 0; i < FLEN; i++) dc += pcm[o + i]; dc /= FLEN;
+      re.fill(0); im.fill(0);
+      for (let i = 0; i < FLEN; i++) re[i] = pcm[o + i] - dc;
+      for (let i = FLEN - 1; i > 0; i--) re[i] -= 0.97 * re[i - 1]; re[0] -= 0.97 * re[0];
+      for (let i = 0; i < FLEN; i++) re[i] *= win[i];
+      fft(re, im);
+      for (let m = 0; m < NMEL; m++) { const f = melFb[m]; let e = 0;
+        for (let k = 0; k < f.w.length; k++) { const b = f.first + k; e += f.w[k] * (re[b] * re[b] + im[b] * im[b]); }
+        const v = Math.log(Math.max(e, 1.1920928955078125e-7)); out[t * NMEL + m] = v; mean[m] += v; } }
+    for (let m = 0; m < NMEL; m++) { const mu = mean[m] / Math.max(T, 1); for (let t = 0; t < T; t++) out[t * NMEL + m] -= mu; }
+    return {data: out, T};
+  }
+
+  // ---------------------------------------------------------------- 聲紋模型（onnxruntime-web，在手機上跑，聲音不外傳）
+  let sess = null, loading = null;
+  function loadScript(src){ return new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => no(new Error("載入失敗：" + src)); document.head.appendChild(s); }); }
+  async function modelBytes(){
+    let cache = null; try { cache = await caches.open(MODEL_CACHE); } catch(e){}
+    if (cache) { const hit = await cache.match(MODEL_URL); if (hit) return await hit.arrayBuffer(); }
+    const r = await fetch(MODEL_URL); if (!r.ok) throw new Error("模型下載失敗（" + r.status + "）");
+    const total = +r.headers.get("content-length") || 28300000, rd = r.body.getReader(), parts = []; let got = 0;
+    for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; say("⬇ 下載聲紋模型 " + Math.min(99, Math.round(got / total * 100)) + "%"); }
+    const buf = new Uint8Array(got); let o = 0; for (const p of parts) { buf.set(p, o); o += p.length; }
+    if (cache) try { await cache.put(MODEL_URL, new Response(buf, {headers: {"content-type": "application/octet-stream"}})); } catch(e){}
+    return buf.buffer;
+  }
+  function loadModel(){
+    if (sess) return Promise.resolve(sess);
+    if (!loading) loading = (async () => {
+      say("載入聲紋模型…");
+      if (!window.ort) await loadScript(ORT_BASE + "ort.wasm.min.js");
+      ort.env.wasm.wasmPaths = ORT_BASE; ort.env.wasm.numThreads = 1;
+      const bytes = await modelBytes();
+      sess = await ort.InferenceSession.create(bytes, {executionProviders: ["wasm"], graphOptimizationLevel: "all"});
+      say("✓ 聲紋模型已載入"); ui(); return sess;
+    })().catch(e => { loading = null; say("⚠ " + e.message); throw e; });
+    return loading;
+  }
+  async function modelCached(){ try { return !!(await (await caches.open(MODEL_CACHE)).match(MODEL_URL)); } catch(e){ return false; } }
+  async function embed(pcm){              // -> 單位向量 Float32Array
+    const s = await loadModel(), fb = fbank(pcm.length > SR16 * 10 ? pcm.subarray(0, SR16 * 10) : pcm);
+    if (fb.T < 30) return null;
+    const out = await s.run({[s.inputNames[0]]: new ort.Tensor("float32", fb.data, [1, fb.T, NMEL])});
+    const v = Float32Array.from(out[s.outputNames[0]].data); let n = 0;
+    for (const x of v) n += x * x; n = Math.sqrt(n) || 1; for (let i = 0; i < v.length; i++) v[i] /= n;
+    return v;
+  }
+  const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+  function enrolled(){ try { const a = JSON.parse(LS.getItem("rtremote_vp") || "null"); return a && a.length ? Float32Array.from(a) : null; } catch(e){ return null; } }
+
+  // ---------------------------------------------------------------- 收音（麥克風開一次就留著，之後按下去不用再等）
+  let ctx = null, stream = null, sinks = new Set(), ratio = 1;
+  async function micOpen(){
+    if (ctx) { if (ctx.state !== "running") await ctx.resume(); return; }
+    stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try { ctx = new AC({sampleRate: SR16}); } catch(e){ ctx = new AC(); }
+    ratio = ctx.sampleRate / SR16;
+    const src = ctx.createMediaStreamSource(stream);
+    const feed = buf => { const b = ratio === 1 ? buf : resample(buf); for (const f of sinks) f(b); };
+    const code = 'class P extends AudioWorkletProcessor{process(i){const c=i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor("vx-tap",P)';
+    try { await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], {type: "application/javascript"})));
+      const node = new AudioWorkletNode(ctx, "vx-tap"); node.port.onmessage = e => feed(e.data); src.connect(node); node.connect(ctx.destination); }
+    catch(e){ const node = ctx.createScriptProcessor(4096, 1, 1); node.onaudioprocess = ev => feed(new Float32Array(ev.inputBuffer.getChannelData(0))); src.connect(node); node.connect(ctx.destination); }
+  }
+  function resample(buf){ const n = Math.floor(buf.length / ratio), o = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const p = i * ratio, j = Math.floor(p), f = p - j; o[i] = buf[j] * (1 - f) + (buf[Math.min(j + 1, buf.length - 1)] || 0) * f; } return o; }
+  function join(parts){ let n = 0; for (const p of parts) n += p.length; const o = new Float32Array(n); let k = 0; for (const p of parts) { o.set(p, k); k += p.length; } return o; }
+  function wav(pcm){ const b = new DataView(new ArrayBuffer(44 + pcm.length * 2)), w = (o, s) => { for (let i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, "RIFF"); b.setUint32(4, 36 + pcm.length * 2, true); w(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+    b.setUint32(24, SR16, true); b.setUint32(28, SR16 * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, "data"); b.setUint32(40, pcm.length * 2, true);
+    for (let i = 0; i < pcm.length; i++) { const s = Math.max(-1, Math.min(1, pcm[i])); b.setInt16(44 + i * 2, s < 0 ? s * 32768 : s * 32767, true); }
+    return b.buffer; }
+
+  // ---------------------------------------------------------------- 雲端語音轉文字（金鑰只存在這支手機）
+  const S2T = "点點暂暫继繼续續删刪备備项項据據关關闭閉图圖缩縮宫宮颈頸肠腸摄攝护護细細头頭记記开開这這个個条條页頁边邊后後说說话話剂劑确確认認见見议議讨討论論订訂写寫问問题題为為应應该該还還没沒对對发發现現时時间間会會医醫师師疗療术術结結转轉么麼样樣请請帮幫较較长長线線范範围圍们們义義级級经經过過术術癌癌肿腫瘤瘤区區术術从從与與将將进進行行给給让讓听聽讲講动動张張页頁翻翻选選择擇显顯示示侧側颌頜鼻鼻咽咽乐樂岁歲满滿无無数數总總单單独獨双雙种種类類标標准準规規则則质質检檢验驗查查疗療效效果果";
+  const s2t = (() => { const m = {}; const a = Array.from(S2T); for (let i = 0; i + 1 < a.length; i += 2) if (a[i] !== a[i + 1]) m[a[i]] = a[i + 1]; return t => Array.from(t).map(c => m[c] || c).join(""); })();
+  const JUNK = /詞彙|字幕|謝謝觀看|感謝收看|訂閱|點贊|Thanks? for watching|Subtitles by/i;
+  function hint(){ const nm = ($("#wk").value || "Brian").split(/[,，]/)[0].trim() || "Brian";
+    return $("#vl").value === "zh-TW" ? "繁體中文。詞彙：" + nm + "、NCCN、依據、備忘、下一行、下一項、子宮頸癌、直腸癌、食道癌、胃癌、攝護腺癌、非小細胞肺癌、小細胞肺癌、頭頸癌、鼻咽癌、乳癌、A2-1、B3。"
+                                      : "Vocabulary: " + nm + ", NCCN, reference, note, next line, next item, cervical, rectal, esophagus, gastric, prostate, lung, head and neck, nasopharynx, breast, A2-1, B3."; }
+  async function stt(pcm){
+    const p = STT[$("#vxp").value] || STT.groq, fd = new FormData();
+    fd.append("file", new Blob([wav(pcm)], {type: "audio/wav"}), "a.wav");
+    fd.append("model", $("#vxm").value.trim() || p.model);
+    fd.append("language", $("#vl").value === "zh-TW" ? "zh" : "en");
+    fd.append("response_format", "json"); fd.append("temperature", "0"); fd.append("prompt", hint());
+    const r = await fetch(p.url, {method: "POST", headers: {Authorization: "Bearer " + LS.getItem("rtremote_sk")}, body: fd});
+    if (!r.ok) { let m = ""; try { m = (await r.json()).error.message; } catch(e){} throw new Error("語音轉文字失敗（" + r.status + "）" + (m ? "：" + m.slice(0, 80) : "")); }
+    const t = s2t(((await r.json()).text || "").trim());
+    return JUNK.test(t) ? "" : t;
+  }
+
+  // ---------------------------------------------------------------- 一段話 → （聲紋）→ 文字 → 指令
+  let chain = Promise.resolve();
+  function segment(pcm, check){ chain = chain.then(() => one(pcm, check)).catch(e => say("⚠ " + e.message)); }
+  async function one(pcm, check){
+    let tag = "";
+    if (check) { const ref = enrolled();
+      if (ref) { const t0 = performance.now(), v = await embed(pcm); if (!v) return;
+        const sc = dot(v, ref), thr = +$("#vxt").value; tag = "🔒 " + sc.toFixed(2) + "（" + Math.round(performance.now() - t0) + " ms）";
+        if (sc < thr) { say(tag + " ✗ 不像你的聲音，略過"); return; } } }
+    say((tag ? tag + " ✓　" : "") + "轉文字中…");
+    const t1 = performance.now(), tx = await stt(pcm);
+    say((tag ? tag + " ✓　" : "") + (tx ? "聽到：" + tx : "（沒聽出內容）") + "（" + Math.round(performance.now() - t1) + " ms）");
+    if (tx) handle(tx);
+  }
+
+  // ---------------------------------------------------------------- 免持：音量式斷句（誰在講都會切段，聲紋再把不是你的濾掉）
+  let listening = false, vadSink = null;
+  function vadMake(){
+    const HOP = 320; let rest = new Float32Array(0), noise = 0.004, pre = [], seg = null, loud = 0, quiet = 0, voiced = 0, lvT = 0;
+    return buf => { const all = join([rest, buf]); let o = 0;
+      for (; o + HOP <= all.length; o += HOP) { const fr = all.slice(o, o + HOP); let e = 0; for (let i = 0; i < HOP; i++) e += fr[i] * fr[i]; const rms = Math.sqrt(e / HOP);
+        const thr = Math.max(0.012, noise * 3.2), hot = rms > thr;
+        if (!seg) { if (!hot) noise = 0.97 * noise + 0.03 * rms;
+          pre.push(fr); if (pre.length > 15) pre.shift();
+          loud = hot ? loud + 1 : 0;
+          if (loud >= 4) { seg = pre.slice(); pre = []; quiet = 0; voiced = loud; loud = 0; } }
+        else { seg.push(fr); if (hot) { voiced++; quiet = 0; } else quiet++;
+          if (quiet >= 32 || seg.length >= 700) { const pcm = join(seg), ok = voiced >= 12; seg = null; quiet = 0; voiced = 0;
+            if (ok) segment(pcm, $("#vxon").checked && $("#mode").value !== "ptt"); } }
+        if (++lvT % 5 === 0) $("#vxl").style.width = Math.min(100, Math.round(rms / 0.12 * 100)) + "%"; }
+      rest = all.slice(o); };
+  }
+  async function start(){
+    if (listening) return;
+    try { await micOpen(); } catch(e){ say("麥克風被擋：請允許這一頁使用麥克風"); return; }
+    if ($("#vxon").checked && enrolled()) loadModel().catch(() => {});
+    vadSink = vadMake(); sinks.add(vadSink); listening = true;
+    $("#vc").classList.add("on"); $("#vc").textContent = "⏹ 停止聽指令"; $("#vcs").textContent = "聆聽中（聲紋版）…";
+  }
+  function stop(){
+    if (!listening) return; listening = false; sinks.delete(vadSink); vadSink = null;
+    $("#vc").classList.remove("on"); $("#vc").textContent = "🎙 開始聽指令"; $("#vxl").style.width = "0";
+  }
+
+  // ---------------------------------------------------------------- 按住說話（自己收音，沒有嗶聲）
+  let pttParts = null, pttSink = null;
+  async function pttDown(e){
+    if (pttParts) return;
+    try { $("#ptt").setPointerCapture(e.pointerId); } catch(x){}
+    pttParts = []; $("#ptt").classList.add("on"); $("#ptt").textContent = "🔴 聽你說…放開就送出"; if (navigator.vibrate) navigator.vibrate(20);
+    try { await micOpen(); } catch(x){ say("麥克風被擋：請允許這一頁使用麥克風"); pttParts = null; pttReset(); return; }
+    if (!pttParts) return;                                  // 還沒開好就放開了
+    pttSink = b => pttParts.push(b); sinks.add(pttSink);
+  }
+  function pttReset(){ $("#ptt").classList.remove("on"); $("#ptt").textContent = "🎙 按住說話，說完放開"; }
+  function pttUp(){
+    if (!pttParts) return;
+    setTimeout(() => { const parts = pttParts; pttParts = null; if (pttSink) sinks.delete(pttSink); pttSink = null; pttReset();
+      const pcm = join(parts || []); if (pcm.length < SR16 * 0.3) { say("（太短，按住久一點再講）"); return; }
+      segment(pcm, false); }, 150);
+  }
+
+  // ---------------------------------------------------------------- 建立聲紋：錄三段，每段約 6 秒
+  let enr = [];
+  async function enroll(){
+    const btn = $("#vxe"); if (btn.disabled) return;
+    try { await micOpen(); await loadModel(); } catch(e){ if (!/⚠/.test($("#vxs").textContent)) say("⚠ " + e.message); return; }
+    btn.disabled = true; const parts = [], sink = b => parts.push(b); sinks.add(sink);
+    for (let s = 6; s > 0; s--) { btn.textContent = "🔴 錄音中，照著唸… " + s; await new Promise(r => setTimeout(r, 1000)); }
+    sinks.delete(sink); btn.disabled = false;
+    const v = await embed(join(parts)); if (!v) { say("⚠ 沒錄到聲音，再試一次"); ui(); return; }
+    enr.push(v);
+    if (enr.length < 3) { say("第 " + enr.length + " 段完成，再錄第 " + (enr.length + 1) + " 段"); ui(); return; }
+    const m = new Float32Array(v.length); for (const x of enr) for (let i = 0; i < m.length; i++) m[i] += x[i];
+    let n = 0; for (const x of m) n += x * x; n = Math.sqrt(n) || 1; for (let i = 0; i < m.length; i++) m[i] /= n;
+    const pair = [dot(enr[0], enr[1]), dot(enr[0], enr[2]), dot(enr[1], enr[2])], self = enr.map(x => dot(x, m));
+    LS.setItem("rtremote_vp", JSON.stringify(Array.from(m, x => +x.toFixed(5)))); enr = [];
+    say("✓ 聲紋已建立。三段彼此的相似度 " + Math.min(...pair).toFixed(2) + "–" + Math.max(...pair).toFixed(2) + "；之後每句話會顯示分數，照著調門檻"); ui();
+  }
+
+  // ---------------------------------------------------------------- 設定介面
+  const active = () => !!$("#vxuse").checked && !!LS.getItem("rtremote_sk");
+  function ui(){
+    const k = LS.getItem("rtremote_sk"), vp = !!enrolled();
+    $("#vxk").value = ""; $("#vxk").placeholder = k ? "已存：…" + k.slice(-4) + "（要換就貼新的）" : "語音轉文字的金鑰（只存在這支手機）";
+    $("#vxe").textContent = vp && !enr.length ? "🎙 重新錄我的聲音（3 段）" : "🎙 錄我的聲音（第 " + (enr.length + 1) + "／3 段，約 6 秒）";
+    $("#vxtv").textContent = (+$("#vxt").value).toFixed(2);
+    $("#vxst").textContent = (active() ? "✓ 使用中：自己收音（沒有嗶聲）" : k ? "已關：用手機內建的語音辨識" : "還沒貼語音轉文字金鑰：用手機內建的語音辨識")
+      + "｜聲紋：" + (vp ? ($("#vxon").checked ? "已建立，免持時只聽你" : "已建立，但沒開") : "還沒建立") + (sess ? "｜模型已載入" : "");
+  }
+  function init(){
+    $("#vxuse").checked = LS.getItem("rtremote_vxuse") !== "0"; $("#vxon").checked = LS.getItem("rtremote_vxon") !== "0";
+    $("#vxp").value = LS.getItem("rtremote_sp") || "groq"; $("#vxm").value = LS.getItem("rtremote_sm") || ""; $("#vxm").placeholder = STT[$("#vxp").value].model;
+    $("#vxt").value = LS.getItem("rtremote_vt") || "0.40";
+    $("#vxuse").onchange = () => { LS.setItem("rtremote_vxuse", $("#vxuse").checked ? "1" : "0"); if (!active()) stop(); if (typeof vcOn !== "undefined" && vcOn && active()) vcStop(); ui(); };
+    $("#vxon").onchange = () => { LS.setItem("rtremote_vxon", $("#vxon").checked ? "1" : "0"); ui(); };
+    $("#vxp").onchange = () => { LS.setItem("rtremote_sp", $("#vxp").value); $("#vxm").value = ""; LS.removeItem("rtremote_sm"); $("#vxm").placeholder = STT[$("#vxp").value].model; };
+    $("#vxm").onchange = () => { const v = $("#vxm").value.trim(); if (v) LS.setItem("rtremote_sm", v); else LS.removeItem("rtremote_sm"); };
+    $("#vxk").onchange = () => { const v = $("#vxk").value.trim(); if (v) LS.setItem("rtremote_sk", v); ui(); };
+    $("#vxkdel").onclick = () => { LS.removeItem("rtremote_sk"); stop(); ui(); };
+    $("#vxt").oninput = () => { LS.setItem("rtremote_vt", $("#vxt").value); $("#vxtv").textContent = (+$("#vxt").value).toFixed(2); };
+    $("#vxe").onclick = enroll;
+    $("#vxdel").onclick = () => { LS.removeItem("rtremote_vp"); enr = []; say("聲紋已刪除"); ui(); };
+    $("#vxload").onclick = () => loadModel().catch(() => {});
+    $("#vxtest").onclick = async () => { if (!LS.getItem("rtremote_sk")) { say("先貼語音轉文字的金鑰"); return; }
+      try { await micOpen(); } catch(e){ say("麥克風被擋：請允許這一頁使用麥克風"); return; }
+      const parts = [], sink = b => parts.push(b); sinks.add(sink); say("🔴 說一句話（3 秒）…"); await new Promise(r => setTimeout(r, 3000)); sinks.delete(sink);
+      try { const t0 = performance.now(), t = await stt(join(parts)); say("✓ 轉文字正常（" + Math.round(performance.now() - t0) + " ms）：" + (t || "（沒聽出內容）")); } catch(e){ say("⚠ " + e.message); } };
+    modelCached().then(c => { $("#vxload").textContent = c ? "載入聲紋模型（已下載過）" : "⬇ 下載聲紋模型（約 28 MB，只需一次，建議用 Wi-Fi）"; });
+    ui();
+  }
+  return {active, start, stop, toggle: () => listening ? stop() : start(), pttDown, pttUp, init, _fbank: fbank, _embed: embed, _load: loadModel, _stt: stt, _vad: vadMake, _s2t: s2t, _wav: wav};
+})();
+VX.init();
+</script>
+</body></html>
