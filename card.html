@@ -8,7 +8,11 @@
 <meta property="og:type" content="profile">
 <meta property="og:title" content="柯德敏 Te-Min Ke, MD, MPH, PhD – 電子名片">
 <meta property="og:url" content="https://teminke.github.io/web/card.html">
-<meta property="og:image" content="https://teminke.github.io/web/assets/images/og-cover.png">
+<meta property="og:description" content="放射腫瘤科醫師 · 奇美醫學中心 ｜ 點開翻面、一鍵加入聯絡人">
+<meta property="og:image" content="https://teminke.github.io/web/assets/images/card-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#fde4d8">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,6 +59,15 @@
          background:#fff; color:#5a2f35; border:1.5px solid #f1c3bd; box-shadow:0 2px 8px rgba(80,40,30,.08); }
   .btn.primary { background:var(--rose); color:#fff; border-color:var(--rose); }
   .btn:hover { filter:brightness(.97); }
+  .btn.line { background:#06c755; color:#fff; border-color:#06c755; }
+  button.btn { cursor:pointer; font-family:inherit; }
+  .qr-pop { position:fixed; inset:0; background:rgba(40,25,25,.55); display:none; align-items:center; justify-content:center; z-index:9; padding:20px; }
+  .qr-pop.on { display:flex; }
+  .qr-box { background:#fff; border-radius:18px; padding:22px 22px 16px; text-align:center; font-family:system-ui, "Microsoft JhengHei", sans-serif; width:min(84vw, 340px); }
+  .qr-box img { width:100%; display:block; }
+  .qr-box p { margin:10px 0 0; color:#5a2f35; font-size:15px; }
+  .toast { position:fixed; left:50%; bottom:28px; transform:translateX(-50%); background:#333; color:#fff; padding:10px 18px; border-radius:999px; font:14px system-ui, "Microsoft JhengHei", sans-serif; opacity:0; transition:opacity .25s; pointer-events:none; }
+  .toast.on { opacity:.92; }
 </style>
 </head>
 <body>
@@ -108,12 +121,37 @@
   <a class="btn" href="mailto:fwf2001@gmail.com">✉ 寫信 Email</a>
   <a class="btn" href="./">🌐 個人網站 Website</a>
 </div>
+<div class="actions">
+  <a class="btn line" id="lineBtn" href="#" target="_blank" rel="noopener">LINE 傳送</a>
+  <button class="btn" id="shareBtn" type="button">↗ 分享 Share</button>
+  <button class="btn" id="qrBtn" type="button">▦ 顯示 QR</button>
+</div>
+
+<div class="qr-pop" id="qrPop" role="dialog" aria-label="電子名片 QR code">
+  <div class="qr-box">
+    <img src="assets/images/card-link-qr.svg" alt="QR code：柯德敏電子名片">
+    <p>用相機掃描，打開我的電子名片<br><small style="color:#999">點任意處關閉</small></p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
 
 <script>
   const c = document.getElementById('card');
   const flip = () => c.classList.toggle('back');
   c.addEventListener('click', flip);
   c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+
+  const URL_ = 'https://teminke.github.io/web/card.html';
+  const MSG = '柯德敏 Te-Min Ke 的電子名片（點開可一鍵加入聯絡人）';
+  document.getElementById('lineBtn').href = 'https://line.me/R/share?text=' + encodeURIComponent(MSG + '\n' + URL_);
+  const toast = t => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1800); };
+  document.getElementById('shareBtn').addEventListener('click', async () => {
+    if (navigator.share) { try { await navigator.share({ title: '柯德敏 Te-Min Ke 電子名片', text: MSG, url: URL_ }); } catch (e) {} return; }
+    try { await navigator.clipboard.writeText(URL_); toast('已複製名片網址'); } catch (e) { prompt('複製這個網址：', URL_); }
+  });
+  const pop = document.getElementById('qrPop');
+  document.getElementById('qrBtn').addEventListener('click', () => pop.classList.add('on'));
+  pop.addEventListener('click', () => pop.classList.remove('on'));
 </script>
 </body>
 </html>
