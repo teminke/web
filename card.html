@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>柯德敏 Te-Min Ke – 電子名片 e-Card</title>
+<meta name="description" content="柯德敏 Te-Min Ke, MD, MPH, PhD – 電子名片">
+<meta property="og:type" content="profile">
+<meta property="og:title" content="柯德敏 Te-Min Ke, MD, MPH, PhD – 電子名片">
+<meta property="og:url" content="https://teminke.github.io/web/card.html">
+<meta property="og:image" content="https://teminke.github.io/web/assets/images/og-cover.png">
+<meta name="theme-color" content="#fde4d8">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,900&family=Lora:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --u:calc(min(92vw, 640px) / 100); --peach:#fde4d8; --rose:#e8717d; --ink:#111; --text:#333; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:#f3efed; font-family:"Lora", Georgia, "Noto Serif TC", serif; color:var(--text);
+         display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px 14px 40px; gap:22px; }
+  .stage { width:min(92vw, 640px); aspect-ratio:90/54; perspective:1600px; cursor:pointer; }
+  .flip { position:relative; width:100%; height:100%; transition:transform .7s cubic-bezier(.3,.7,.3,1); transform-style:preserve-3d; }
+  .stage.back .flip { transform:rotateY(180deg); }
+  .face { position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; background:#fff;
+          border-radius:14px; overflow:hidden; box-shadow:0 14px 40px rgba(80,40,30,.18), 0 2px 6px rgba(0,0,0,.08); }
+  .face.b { transform:rotateY(180deg); }
+  /* card size units: calc(1 * var(--u)) = 1% of card width */
+
+  /* ---------- front ---------- */
+  .front-bg { position:absolute; inset:0; }
+  .avatar { position:absolute; left:12.5%; bottom:0; width:23%; height:91%; overflow:hidden; }
+  .avatar img { width:100%; display:block; }
+  .front-text { position:absolute; right:7%; top:33%; text-align:right; color:var(--ink); }
+  .deg { font-family:"Playfair Display", Georgia, serif; font-weight:700; font-size:calc(3.1 * var(--u)); letter-spacing:.02em; }
+  .name { font-family:"Playfair Display", Georgia, serif; font-weight:900; font-style:italic; font-size:calc(9.6 * var(--u)); line-height:1.05; margin:calc(.6 * var(--u)) 0 calc(.4 * var(--u)); }
+  .zh { height:calc(8 * var(--u)); display:block; margin-left:auto; }
+  .mail { font-family:"Playfair Display", Georgia, serif; font-weight:700; font-size:calc(2.9 * var(--u)); margin-top:calc(4 * var(--u)); color:var(--ink); text-decoration:none; display:inline-block; }
+
+  /* ---------- back ---------- */
+  .b-inner { position:absolute; inset:0; display:grid; grid-template-columns:36% 64%; padding:calc(4.5 * var(--u)) calc(6 * var(--u)) calc(4 * var(--u)) calc(10 * var(--u)); }
+  .h { font-family:"Playfair Display", Georgia, serif; font-weight:900; font-style:italic; color:var(--rose); font-size:calc(5 * var(--u)); line-height:1; }
+  .col-r { border-left:calc(.5 * var(--u)) solid var(--peach); padding-left:calc(2.2 * var(--u)); font-size:calc(2.35 * var(--u)); line-height:1.45; }
+  .col-r p { margin:0 0 calc(1.6 * var(--u)); }
+  .col-r b { font-weight:600; color:#222; }
+  .row { display:contents; }
+  .sec-gap { height:calc(2.4 * var(--u)); grid-column:1 / -1; }
+  .qr { display:block; width:calc(18 * var(--u)); margin:calc(1.6 * var(--u)) 0 calc(.8 * var(--u)) calc(4 * var(--u)); padding:calc(1 * var(--u)); border:calc(.25 * var(--u)) solid var(--rose); border-radius:calc(1.2 * var(--u)); background:#fff; }
+  .qr img { width:100%; display:block; }
+  .qr-cap { font-size:calc(2.2 * var(--u)); margin-left:0; color:#333; }
+
+  .hint { font-size:14px; color:#8a7a74; font-family:system-ui, "Microsoft JhengHei", sans-serif; }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; font-family:system-ui, "Microsoft JhengHei", sans-serif; }
+  .btn { display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border-radius:999px; text-decoration:none; font-weight:600; font-size:16px;
+         background:#fff; color:#5a2f35; border:1.5px solid #f1c3bd; box-shadow:0 2px 8px rgba(80,40,30,.08); }
+  .btn.primary { background:var(--rose); color:#fff; border-color:var(--rose); }
+  .btn:hover { filter:brightness(.97); }
+</style>
+</head>
+<body>
+
+<div class="stage" id="card" role="button" tabindex="0" aria-label="點一下翻面 / tap to flip">
+  <div class="flip">
+    <!-- 正面 -->
+    <section class="face f" aria-label="名片正面">
+      <svg class="front-bg" viewBox="0 0 900 540" preserveAspectRatio="none" aria-hidden="true">
+        <polygon points="0,0 677,0 554,213 0,213" fill="#fde4d8"/>
+        <polygon points="0,354 474,354 362,540 0,540" fill="#fde4d8"/>
+        <rect x="0" y="213" width="320" height="141" fill="#fde4d8"/>
+      </svg>
+      <div class="avatar"><img src="assets/images/avatar.webp" alt="柯德敏醫師插畫"></div>
+      <div class="front-text">
+        <div class="deg">MD, MPH, PhD</div>
+        <div class="name">Te-Min Ke</div>
+        <img class="zh" src="assets/images/name-calligraphy.png" alt="柯德敏">
+        <a class="mail" href="mailto:fwf2001@gmail.com" onclick="event.stopPropagation()">fwf2001@gmail.com</a>
+      </div>
+    </section>
+
+    <!-- 背面 -->
+    <section class="face b" aria-label="名片背面">
+      <div class="b-inner">
+        <div class="h">Experience</div>
+        <div class="col-r">
+          <p><b>Resident Physician</b>,<br>Department of Radiation Oncology,<br>Chi Mei Medical Center, Taiwan</p>
+          <p style="margin:0"><b>Physician &amp; Director</b>,<br>Dali District Health Center, Taiwan</p>
+        </div>
+        <div class="sec-gap"></div>
+        <div>
+          <div class="h">Education</div>
+          <a class="qr" href="https://teminke.github.io/web/publications.html" onclick="event.stopPropagation()"><img src="assets/images/card-qr.svg" alt="QR code: Research &amp; Publications"></a>
+          <div class="qr-cap">Research &amp; Publications</div>
+        </div>
+        <div class="col-r">
+          <p><b>PhD</b>, Epidemiology, Faculty of Biology,<br>Medicine and Health,<br>The University of Manchester, UK</p>
+          <p><b>MPH</b>, Institute of Public Health,<br>National Cheng Kung University, Taiwan</p>
+          <p style="margin:0"><b>MD</b>, School of Medicine,<br>Fu Jen Catholic University, Taiwan</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="hint">點名片翻面 · Tap the card to flip</div>
+
+<div class="actions">
+  <a class="btn primary" href="assets/ke-temin.vcf" download="Te-Min Ke.vcf">＋ 加入聯絡人 Save contact</a>
+  <a class="btn" href="mailto:fwf2001@gmail.com">✉ 寫信 Email</a>
+  <a class="btn" href="./">🌐 個人網站 Website</a>
+</div>
+
+<script>
+  const c = document.getElementById('card');
+  const flip = () => c.classList.toggle('back');
+  c.addEventListener('click', flip);
+  c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+</script>
+</body>
+</html>

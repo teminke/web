@@ -1,0 +1,12 @@
+BEGIN:VCARD
+VERSION:3.0
+N;CHARSET=UTF-8:Ke;Te-Min;;;
+FN;CHARSET=UTF-8:Te-Min Ke 柯德敏
+NICKNAME;CHARSET=UTF-8:柯德敏
+TITLE:Resident Physician\, Department of Radiation Oncology
+ORG:Chi Mei Medical Center;Department of Radiation Oncology
+EMAIL;TYPE=INTERNET,PREF:fwf2001@gmail.com
+URL:https://teminke.github.io/web/
+NOTE:MD\, MPH\, PhD
+PHOTO;VALUE=URI:https://teminke.github.io/web/assets/images/sig-avatar.png
+END:VCARD
